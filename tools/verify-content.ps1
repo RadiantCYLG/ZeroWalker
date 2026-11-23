@@ -314,6 +314,7 @@ if ($content.ContainsKey('assets.json')) {
     }
     else {
         Check-Text 'assets.spine.muzzleBone' $assetTuning.spine.muzzleBone
+        Check-Text 'assets.spine.aimBone' $assetTuning.spine.aimBone
 
         $animations = $assetTuning.spine.animations
         if ($null -eq $animations) {

@@ -1,6 +1,7 @@
 {
   "spine": {
     "muzzleBone": "F_Muzzle",
+    "aimBone": "F_R_Hand_01",
     "animations": {
       "idle": "Idle",
       "move": "Move",

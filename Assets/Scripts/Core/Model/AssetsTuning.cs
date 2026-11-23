@@ -27,11 +27,22 @@ namespace ZeroWalker.Core.Model
         /// <summary>枪口骨骼名；骨架里找不到就退回 muzzle.json 的 fallbackOffset。</summary>
         public string muzzleBone = "F_Muzzle";
 
+        /// <summary>
+        /// 瞄准时用来带枪的那根骨骼（枪口绕它转）。默认是持枪的手腕：手与枪一起转，
+        /// 枪柄不会离开手。改成枪的根骨骼（F_Gun_05）就只有枪身转、手不动。
+        /// </summary>
+        public string aimBone = "F_R_Hand_01";
+
         public void Validate(List<string> problems)
         {
             if (string.IsNullOrEmpty(muzzleBone))
             {
                 problems.Add("assets.spine.muzzleBone 不能为空");
+            }
+
+            if (string.IsNullOrEmpty(aimBone))
+            {
+                problems.Add("assets.spine.aimBone 不能为空");
             }
 
             animations.Validate(problems);

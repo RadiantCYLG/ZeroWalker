@@ -2400,6 +2400,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4d2255613ce995745be1a69a28ce2ac4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  actions: {fileID: 0}
   useOverride: 0
   overrideMoveAxis: 0
   overrideDepthAxis: 0

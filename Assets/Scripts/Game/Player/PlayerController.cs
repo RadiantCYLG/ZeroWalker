@@ -78,6 +78,22 @@ namespace ZeroWalker.Player
         /// <summary>朝向：1 右，-1 左。</summary>
         public int Facing { get; private set; } = 1;
 
+        /// <summary>
+        /// 这一帧射击应当指向的世界方向（单位向量）。
+        /// 按住瞄准键时朝准星（已夹进面向一侧的扇形），否则朝面朝方向平射。
+        /// 子弹和枪口朝向都取这一个方向，保证「枪指向哪、子弹就飞哪」。
+        /// </summary>
+        public Vector2 AimDirection
+        {
+            get
+            {
+                if (Inputs != null && Inputs.AimHeld && TryGetAimDirection(out var aim))
+                    return aim;
+
+                return new Vector2(Facing >= 0 ? 1f : -1f, 0f);
+            }
+        }
+
         /// <summary>本次运行累计射出的子弹数（便于调试、UI 或音效统计）。</summary>
         public int ShotCount { get; private set; }
 
@@ -283,10 +299,11 @@ namespace ZeroWalker.Player
             if (bulletPrefab == null || muzzle == null) return;
 
             // 默认朝面对的方向平射；按住瞄准键时改为朝准星指的那个世界点。
-            var direction = Facing >= 0 ? Vector3.right : Vector3.left;
-            if (Inputs.AimHeld && TryGetAimDirection(out var aim))
+            // 枪口朝向（MuzzlePoint）也用同一个方向，所以枪管和弹道始终一致。
+            var aim = AimDirection;
+            var direction = new Vector3(aim.x, aim.y, 0f);
+            if (Inputs.AimHeld)
             {
-                direction = new Vector3(aim.x, aim.y, 0f);
                 FaceTo(aim.x >= 0f ? 1f : -1f);
             }
 
