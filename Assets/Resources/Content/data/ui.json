@@ -1,4 +1,8 @@
+// ui.json —— 屏幕 UI 的尺寸参数
+// 作用：控制瞄准准星外圈与中心点的直径（像素，按 Canvas 参考分辨率）。
 {
+  // 准星外圈圆环直径（像素）
   "aimRingSize": 64,
+  // 准星中心圆点直径（像素，不能大于 aimRingSize）
   "aimDotSize": 6
 }

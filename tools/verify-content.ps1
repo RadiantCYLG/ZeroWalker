@@ -73,6 +73,50 @@ function Check-Flash($label, $flash) {
     Check-Range ($label + ".endScale") $flash.endScale 0.01 20
 }
 
+# LitJson 允许 JSON 里写 // 和 /* */ 注释，但 PowerShell 5.1 的 ConvertFrom-Json 不支持；
+# 解析前按「是否在字符串内」扫描，把注释剥掉（字符串内部的 //、/* 不动）。
+function Remove-JsonComments([string]$text) {
+    $sb = New-Object System.Text.StringBuilder
+    $inString = $false
+    $escaped = $false
+    $i = 0
+    $n = $text.Length
+    while ($i -lt $n) {
+        $c = $text[$i]
+        if ($inString) {
+            [void]$sb.Append($c)
+            if ($escaped) { $escaped = $false }
+            elseif ($c -eq '\') { $escaped = $true }
+            elseif ($c -eq '"') { $inString = $false }
+            $i++
+            continue
+        }
+        if ($c -eq '"') {
+            $inString = $true
+            [void]$sb.Append($c)
+            $i++
+            continue
+        }
+        if ($c -eq '/' -and ($i + 1) -lt $n) {
+            $next = $text[$i + 1]
+            if ($next -eq '/') {
+                $i += 2
+                while ($i -lt $n -and $text[$i] -ne "`n") { $i++ }
+                continue
+            }
+            if ($next -eq '*') {
+                $i += 2
+                while (($i + 1) -lt $n -and -not ($text[$i] -eq '*' -and $text[$i + 1] -eq '/')) { $i++ }
+                $i += 2
+                continue
+            }
+        }
+        [void]$sb.Append($c)
+        $i++
+    }
+    return $sb.ToString()
+}
+
 function Check-FieldSet($label, $object, $fields) {
     if ($null -eq $object) {
         Fail ($label + " 缺失")
@@ -125,11 +169,19 @@ foreach ($fileName in $schema.Keys) {
     }
 
     try {
-        $json = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+        $rawText = Get-Content -LiteralPath $path -Raw -Encoding UTF8
+        $json = Remove-JsonComments $rawText | ConvertFrom-Json
     }
     catch {
         Fail ($fileName + " 不是合法 JSON：" + $_.Exception.Message)
         continue
+    }
+
+    if ($rawText -match '//|/\*') {
+        Pass ($fileName + " 带说明注释")
+    }
+    else {
+        Fail ($fileName + " 缺少说明注释（文件头与每个键值对的说明）")
     }
 
     $content[$fileName] = $json
