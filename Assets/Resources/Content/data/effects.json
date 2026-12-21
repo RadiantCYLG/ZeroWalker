@@ -1,26 +1,14 @@
-// effects.json —— 纯表现类特效参数（枪口火光、命中闪光）
-// 作用：控制闪光特效持续多久、缩放变化、染色与销毁延迟；不影响伤害判定。
 {
-  // 枪口火光特效
   "muzzleFlash": {
-    // 持续时间（秒）
     "duration": 0.06,
-    // 起始缩放
     "startScale": 0.9,
-    // 结束缩放
     "endScale": 1.35
   },
-  // 命中闪光特效
   "hitFlash": {
-    // 持续时间（秒）
     "duration": 0.15,
-    // 起始缩放
     "startScale": 0.7,
-    // 结束缩放
     "endScale": 1.5
   },
-  // 命中特效的默认叠加色（RGBA，各通道 0–1）
   "hitEffectTint": { "r": 0.35, "g": 0.95, "b": 1, "a": 1 },
-  // 命中特效在闪光结束后的额外保留时间（秒）
   "hitEffectDestroyDelay": 0.02
 }

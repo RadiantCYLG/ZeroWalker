@@ -1,6 +1,3 @@
-// muzzle.json —— 枪口位置的兜底参数
-// 作用：当骨架里找不到 assets.json 指定的枪口骨骼时，用这个相对偏移估算枪口位置。
 {
-  // 相对角色（Spine 节点）的局部偏移（x 向右、y 向上、z 深度；骨骼名在 assets.json 的 spine.muzzleBone）
   "fallbackOffset": { "x": 0.85, "y": 1.05, "z": 0 }
 }

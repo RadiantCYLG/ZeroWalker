@@ -64,7 +64,7 @@ Game/*（MonoBehaviour：读数值 → 跑规则 → 驱动动画/刚体/特效�
 - **输入**：动作的**形状**在 `Resources/Content/Input/PlayerControls.inputactions`（Input Actions），**键位**在 `Content/data/input.json`；启动时 `PlayerControls` 用 `ApplyBindingOverride` 把表里的键盖到动作上。读输入一律走 `PlayerInputReader`，不在业务代码里直接读 `Keyboard.current`。
 
 1. **逻辑不碰画面**：`Core/` 下出现 `UnityEngine` 即违规（脚本会查）。动画名、颜色、缩放属于表现，留在 `Game/`。
-2. **数值只进 JSON**：新增可调数值，写进 `Content/data/*.json` 并在对应 `*Tuning` 加字段；**不要在 MonoBehaviour 上新增 `[SerializeField] float/int`**。组件上只允许挂资源引用（预制体、Sprite、Transform）与 `bool` 开关。纯数学保护量（除零下限、归一化阈值、物理 epsilon）留在代码里并写注释，不算可调数值。每个 JSON 文件头写一句「这个文件管什么」，每个键值对上方写一句简洁说明（`//` 注释，LitJson 直接支持；`verify-content.ps1` 会先剥注释再校验，缺注释会 FAIL）。
+2. **数值只进 JSON**：新增可调数值，写进 `Content/data/*.json` 并在对应 `*Tuning` 加字段；**不要在 MonoBehaviour 上新增 `[SerializeField] float/int`**。组件上只允许挂资源引用（预制体、Sprite、Transform）与 `bool` 开关。纯数学保护量（除零下限、归一化阈值、物理 epsilon）留在代码里并写注释，不算可调数值。JSON 文件保持标准 JSON（不写注释），每个文件管什么、每个键的作用与取值说明统一写在 `Assets/Resources/Content/data/README.txt`；增删改键时同步更新该说明。
 3. **文案只进表格**：玩家能看到的字进 `Content/i18n/ui.csv`，中英两列。代码里不写字面量文案。
 4. **新增 .cs 不用手工登记**：Unity 没有「登记脚本」这一步——asmdef 自动收录当前目录及子目录（规范里说的「没有就引擎自动扫描」）。但新建目录要确认它归哪个程序集；跨层引用要改 asmdef 的 `references`。将来真需要维护清单（场景表、资源表之类），写 `tools/` 脚本生成，不手改。
 5. **一个文件一件事**：类只承担一个职责，混了两件事就拆（例：`PlayerInputReader` 采样状态、`PlayerControls` 持有动作并覆盖绑定、`InputPaths` 只负责把键名翻译成绑定路径）。
@@ -88,7 +88,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-content.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-conventions.ps1
 ```
 
-- `verify-content.ps1`：**跑什么**——剥掉 JSON 注释后解析 `Content/data/*.json`，检查文件带说明注释、字段齐全、无多余字段、数值在合理区间，并核对 `ui.csv` 表头。**什么算过**——每条都是 `PASS`，退出码 0。
+- `verify-content.ps1`：**跑什么**——按标准 JSON 解析 `Content/data/*.json`（带注释会解析失败），检查字段齐全、无多余字段、数值在合理区间，并核对 `ui.csv` 表头。**什么算过**——每条都是 `PASS`，退出码 0。
 - `verify-conventions.ps1`：**跑什么**——扫描 `Assets/Scripts`，检查 Core 层没有引用引擎、Game 层没有把数值写回组件字段、资源读取只出现在 `Framework/Content`、全部 `.cs` 是合法 UTF-8。**什么算过**——没有 `FAIL` 行，退出码 0。
 
 > 新增 `.ps1` 必须存成 **UTF-8 with BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会按 GBK 解码，脚本里的中文直接语法报错。

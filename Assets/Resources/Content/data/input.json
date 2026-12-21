@@ -1,23 +1,11 @@
-// input.json —— 玩家键位表
-// 作用：运行时用这里的键位覆盖 PlayerControls.inputactions 中的默认绑定，换键只改这里。
-// 值是 Input System 的按键名/鼠标键名（如 a、leftShift、space、leftButton、rightButton）。
 {
-  // 向左移动
   "moveLeft": "a",
-  // 向右移动
   "moveRight": "d",
-  // 向上移动（纵深方向）
   "moveUp": "w",
-  // 向下移动（纵深方向）
   "moveDown": "s",
-  // 冲刺键（主）
   "dash": "leftShift",
-  // 冲刺键（备用，与 dash 等价）
   "dashSecondary": "space",
-  // 近战攻击键
   "melee": "f",
-  // 射击键（按住连射）
   "attack": "leftButton",
-  // 瞄准键（按住显示准星，射击朝准星方向）
   "aim": "rightButton"
 }

@@ -1,33 +1,17 @@
-// assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件名）
-// 作用：「用名字找资源」的 key 统一登记在这里，换资源只改这张表，代码里不裸写字符串。
 {
-  // 玩家角色（Blitz）的 Spine 资源 key
   "spine": {
-    // 枪口骨骼名；骨架里找不到时退回 muzzle.json 的 fallbackOffset
     "muzzleBone": "F_Muzzle",
-    // 瞄准时带动枪口转动的骨骼名（枪口绕它转）
     "aimBone": "F_R_Hand_01",
-    // Blitz 用到的动画名与事件名
     "animations": {
-      // 待机动画名
       "idle": "Idle",
-      // 移动动画名（冲刺也用它）
       "move": "Move",
-      // 连射起手动画名
       "attackBegin": "Attack_Begin",
-      // 连射循环动画名
       "attackLoop": "Attack_Loop",
-      // 连射收尾动画名
       "attackEnd": "Attack_End",
-      // Attack_Loop 中标记「开火」的 Spine 事件名
       "attackEvent": "OnAttack",
-      // 死亡动画名
       "die": "Die",
-      // 开场动画名
       "start": "Start",
-      // 技能 1 动画名
       "skill01": "Skill_01",
-      // 技能 2（近战挥砍）动画名
       "skill02": "Skill_02"
     }
   }
