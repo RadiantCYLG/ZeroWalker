@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+
 namespace ZeroWalker.Core.Model
 {
     /// <summary>一次「闪光/缩放」特效的时长与缩放区间。</summary>
@@ -37,6 +39,22 @@ namespace ZeroWalker.Core.Model
     {
         /// <summary>动作之间的默认过渡时间（秒）。</summary>
         public float defaultMix = 0.08f;
+
+        /// <summary>Move（移动）动画的播放速度倍率：1 = 原速，越大迈步越快。只改动画播放，不改位移速度。</summary>
+        public float moveTimeScale = 1.5f;
+
+        public void Validate(List<string> problems)
+        {
+            if (defaultMix < 0f)
+            {
+                problems.Add("animation.defaultMix 不能为负数");
+            }
+
+            if (moveTimeScale <= 0f)
+            {
+                problems.Add("animation.moveTimeScale 必须大于 0");
+            }
+        }
     }
 
     /// <summary>枪口位置参数。对应 Content/data/muzzle.json（骨骼名在 assets.json）。</summary>

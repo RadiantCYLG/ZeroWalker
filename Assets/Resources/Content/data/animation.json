@@ -1,3 +1,4 @@
 {
-  "defaultMix": 0.08
+  "defaultMix": 0.08,
+  "moveTimeScale": 1.5
 }

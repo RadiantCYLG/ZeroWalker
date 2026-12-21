@@ -1,10 +1,11 @@
 using UnityEngine;
+using ZeroWalker.Framework.Content;
 
 namespace ZeroWalker.Player.States
 {
     /// <summary>
     /// 冲刺状态：朝当前朝向前进固定距离（只走水平方向，纵深位置不变）。
-    /// 没有专用的冲刺动画，使用 Move 动画表现快速前冲。
+    /// 没有专用的冲刺动画，使用 Move 动画表现快速前冲（播放速度同样取 animation.json 的 moveTimeScale）。
     /// 冲刺期间锁定方向与输入，由 PlayerController 负责冷却计时。
     /// </summary>
     public class PlayerDashState : PlayerState
@@ -15,7 +16,7 @@ namespace ZeroWalker.Player.States
 
         public override void Enter()
         {
-            Player.Animation.Play(PlayerAnimations.Move, true);
+            Player.Animation.Play(PlayerAnimations.Move, true, -1f, ContentLoader.Current.animation.moveTimeScale);
             Player.BeginDash();
             _elapsed = 0f;
         }

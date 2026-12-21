@@ -94,8 +94,8 @@ namespace ZeroWalker.Player
             SpineEvent?.Invoke(trackEntry.Animation.Name, eventName);
         }
 
-        /// <summary>立即播放动画（替换当前轨道 0 的内容）。</summary>
-        public TrackEntry Play(string animationName, bool loop = true, float mixDuration = -1f)
+        /// <summary>立即播放动画（替换当前轨道 0 的内容）。timeScale 是播放速度倍率（1 = 原速）。</summary>
+        public TrackEntry Play(string animationName, bool loop = true, float mixDuration = -1f, float timeScale = 1f)
         {
             var state = State;
             if (state == null || string.IsNullOrEmpty(animationName)) return null;
@@ -105,6 +105,8 @@ namespace ZeroWalker.Player
 
             if (mixDuration >= 0f)
                 entry.MixDuration = mixDuration;
+
+            entry.TimeScale = timeScale;
 
             return entry;
         }

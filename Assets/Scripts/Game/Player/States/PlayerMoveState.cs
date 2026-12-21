@@ -1,9 +1,11 @@
 using UnityEngine;
+using ZeroWalker.Framework.Content;
 
 namespace ZeroWalker.Player.States
 {
     /// <summary>
-    /// 移动：按住 A / D 时播放 Move 动画并水平移动。
+    /// 移动：按住 A / D / W / S 时播放 Move 动画并八向移动。
+    /// Move 动画的播放速度由 animation.json 的 moveTimeScale 控制（只改动画，不改位移速度）。
     /// </summary>
     public class PlayerMoveState : PlayerState
     {
@@ -11,7 +13,7 @@ namespace ZeroWalker.Player.States
 
         public override void Enter()
         {
-            Player.Animation.Play(PlayerAnimations.Move, true);
+            Player.Animation.Play(PlayerAnimations.Move, true, -1f, ContentLoader.Current.animation.moveTimeScale);
         }
 
         public override void Tick()

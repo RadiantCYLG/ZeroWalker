@@ -42,6 +42,7 @@ namespace ZeroWalker.Core.Model
             target.Validate(problems);
             arena.Validate(problems);
             enemies.Validate(problems);
+            animation.Validate(problems);
             assets.Validate(problems);
             ui.Validate(problems);
             return problems;

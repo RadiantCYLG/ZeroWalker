@@ -107,7 +107,7 @@ $schema = @{
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
     'effects.json'   = @('muzzleFlash', 'hitFlash', 'hitEffectTint', 'hitEffectDestroyDelay')
-    'animation.json' = @('defaultMix')
+    'animation.json' = @('defaultMix', 'moveTimeScale')
     'muzzle.json'    = @('fallbackOffset')
     'assets.json'    = @('spine')
 }
@@ -292,6 +292,7 @@ if ($content.ContainsKey('effects.json')) {
 if ($content.ContainsKey('animation.json')) {
     $a = $content['animation.json']
     Check-Range 'animation.defaultMix' $a.defaultMix 0 2
+    Check-Range 'animation.moveTimeScale' $a.moveTimeScale 0.1 4
 }
 
 if ($content.ContainsKey('muzzle.json')) {
