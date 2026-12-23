@@ -1,0 +1,248 @@
+using Spine;
+using Spine.Unity;
+using UnityEngine;
+using ZeroWalker.Core.Ai;
+using ZeroWalker.Core.Model;
+using ZeroWalker.Framework.Content;
+
+namespace ZeroWalker.Enemies
+{
+    /// <summary>
+    /// 近战敌人的 Spine 表现（视图层）：订阅 <see cref="MeleeEnemy.StateChanged"/> 切换动画，
+    /// 订阅 <see cref="EnemyHealth"/> 的受击/死亡事件做闪色与死亡动作。
+    /// 逻辑层只广播事件，动画名与播放速度倍率都从内容表取。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class MeleeEnemyView : MonoBehaviour
+    {
+        [Tooltip("近战敌人骨架上的 Spine 动画组件；留空则取子物体上的 SkeletonAnimation")]
+        [SerializeField] private SkeletonAnimation skeletonAnimation;
+
+        private MeleeEnemy _enemy;
+        private EnemyHealth _health;
+
+        private EnemySpineAnimations _animations;
+        private float _defaultMix;
+        private float _moveTimeScale;
+        private Color _hitColor;
+        private float _hitFlashDuration;
+        private float _deathDelay;
+
+        private Spine.AnimationState _subscribedState;
+        private Color _baseColor = Color.white;
+        private float _flashTimer;
+        private bool _dead;
+        private bool _returnToIdle;
+        private string _currentAnimation;
+        private bool _currentLoop;
+
+        private void Awake()
+        {
+            _enemy = GetComponent<MeleeEnemy>();
+            _health = GetComponent<EnemyHealth>();
+
+            if (skeletonAnimation == null)
+                skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
+        }
+
+        private void Start()
+        {
+            var content = ContentLoader.Current;
+            _animations = content.assets.meleeEnemy.animations;
+            _defaultMix = content.animation.defaultMix;
+            _moveTimeScale = content.animation.meleeMoveTimeScale;
+            _hitColor = content.enemies.hitColor.ToColor();
+            _hitFlashDuration = content.enemies.hitFlashDuration;
+            _deathDelay = content.enemies.deathDelay;
+
+            if (skeletonAnimation != null)
+            {
+                var state = skeletonAnimation.AnimationState;
+                if (state != null)
+                {
+                    state.Complete += HandleComplete;
+                    _subscribedState = state;
+                }
+
+                var skeleton = skeletonAnimation.Skeleton;
+                if (skeleton != null)
+                    _baseColor = skeleton.GetColor();
+            }
+
+            ApplyState(_enemy != null ? _enemy.State : MeleeEnemyState.Patrol);
+        }
+
+        private void OnEnable()
+        {
+            if (_enemy != null)
+                _enemy.StateChanged += HandleStateChanged;
+
+            if (_health != null)
+            {
+                _health.Damaged += HandleDamaged;
+                _health.Died += HandleDied;
+            }
+        }
+
+        private void OnDisable()
+        {
+            if (_enemy != null)
+                _enemy.StateChanged -= HandleStateChanged;
+
+            if (_health != null)
+            {
+                _health.Damaged -= HandleDamaged;
+                _health.Died -= HandleDied;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_subscribedState != null)
+            {
+                _subscribedState.Complete -= HandleComplete;
+                _subscribedState = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (_returnToIdle)
+            {
+                _returnToIdle = false;
+                if (_enemy != null && _enemy.State == MeleeEnemyState.Recover)
+                    Play(_animations.idle, true, 1f);
+            }
+
+            if (_flashTimer <= 0f)
+                return;
+
+            _flashTimer -= Time.deltaTime;
+            if (_flashTimer > 0f)
+                return;
+
+            RestoreColor();
+        }
+
+        private void HandleStateChanged(MeleeEnemyState state)
+        {
+            if (_dead)
+                return;
+
+            ApplyState(state);
+        }
+
+        private void ApplyState(MeleeEnemyState state)
+        {
+            if (_animations == null)
+                return;
+
+            switch (state)
+            {
+                case MeleeEnemyState.Patrol:
+                case MeleeEnemyState.Chase:
+                    Play(_animations.move, true, _moveTimeScale);
+                    break;
+
+                case MeleeEnemyState.Windup:
+                    Play(_animations.attack, false, 1f);
+                    break;
+
+                case MeleeEnemyState.Lunge:
+                case MeleeEnemyState.Recover:
+                    // 扑击与硬直沿用 Attack_1，不重新切动画；播完由 HandleComplete 接回 Idle
+                    break;
+            }
+        }
+
+        private void HandleComplete(TrackEntry trackEntry)
+        {
+            if (_dead || trackEntry == null || trackEntry.Animation == null || _animations == null)
+                return;
+
+            if (trackEntry.Animation.Name != _animations.attack)
+                return;
+
+            _returnToIdle = true;
+        }
+
+        private void HandleDamaged()
+        {
+            if (_dead || skeletonAnimation == null)
+                return;
+
+            var skeleton = skeletonAnimation.Skeleton;
+            if (skeleton == null)
+                return;
+
+            skeleton.SetColor(_hitColor);
+            _flashTimer = _hitFlashDuration;
+        }
+
+        private void HandleDied()
+        {
+            _dead = true;
+            _flashTimer = 0f;
+            _returnToIdle = false;
+
+            var duration = 0f;
+
+            if (skeletonAnimation != null)
+            {
+                RestoreColor();
+
+                var state = skeletonAnimation.AnimationState;
+                var skeleton = skeletonAnimation.Skeleton;
+                if (state != null && skeleton != null && _animations != null)
+                {
+                    var animation = skeleton.Data.FindAnimation(_animations.die);
+                    if (animation != null)
+                    {
+                        var entry = state.SetAnimation(0, animation.Name, false);
+                        if (entry != null)
+                        {
+                            entry.MixDuration = _defaultMix;
+                            entry.TimeScale = 1f;
+                        }
+
+                        duration = animation.Duration;
+                    }
+                }
+            }
+
+            Destroy(gameObject, duration + _deathDelay);
+        }
+
+        private void Play(string animationName, bool loop, float timeScale)
+        {
+            if (string.IsNullOrEmpty(animationName) || skeletonAnimation == null)
+                return;
+
+            if (_currentAnimation == animationName && _currentLoop == loop)
+                return;
+
+            var state = skeletonAnimation.AnimationState;
+            if (state == null)
+                return;
+
+            var entry = state.SetAnimation(0, animationName, loop);
+            if (entry == null)
+                return;
+
+            entry.MixDuration = _defaultMix;
+            entry.TimeScale = timeScale;
+            _currentAnimation = animationName;
+            _currentLoop = loop;
+        }
+
+        private void RestoreColor()
+        {
+            if (skeletonAnimation == null)
+                return;
+
+            var skeleton = skeletonAnimation.Skeleton;
+            if (skeleton != null)
+                skeleton.SetColor(_baseColor);
+        }
+    }
+}

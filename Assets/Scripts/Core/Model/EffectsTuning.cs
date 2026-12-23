@@ -43,6 +43,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>Move（移动）动画的播放速度倍率：1 = 原速，越大迈步越快。只改动画播放，不改位移速度。</summary>
         public float moveTimeScale = 1.5f;
 
+        /// <summary>近战敌人 Run 动画当 Move 用时的播放速度倍率：1 = 原速，越小走得越慢。只改动画播放，不改位移速度。</summary>
+        public float meleeMoveTimeScale = 0.6f;
+
         public void Validate(List<string> problems)
         {
             if (defaultMix < 0f)
@@ -53,6 +56,11 @@ namespace ZeroWalker.Core.Model
             if (moveTimeScale <= 0f)
             {
                 problems.Add("animation.moveTimeScale 必须大于 0");
+            }
+
+            if (meleeMoveTimeScale <= 0f)
+            {
+                problems.Add("animation.meleeMoveTimeScale 必须大于 0");
             }
         }
     }

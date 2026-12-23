@@ -1,4 +1,5 @@
 {
   "defaultMix": 0.08,
-  "moveTimeScale": 1.5
+  "moveTimeScale": 1.5,
+  "meleeMoveTimeScale": 0.6
 }

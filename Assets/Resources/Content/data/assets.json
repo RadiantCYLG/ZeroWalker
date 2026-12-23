@@ -14,5 +14,13 @@
       "skill01": "Skill_01",
       "skill02": "Skill_02"
     }
+  },
+  "meleeEnemy": {
+    "animations": {
+      "idle": "Idle",
+      "move": "Run",
+      "attack": "Attack_1",
+      "die": "Death"
+    }
   }
 }

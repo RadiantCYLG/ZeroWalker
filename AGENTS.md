@@ -31,9 +31,9 @@
 | `Assets/Scripts/Game/Enemies/` | 敌人落地实现：`EnemyAgent` 基类（接刚体/朝向）、`MeleeEnemy`、`RangedEnemy`、`EnemyHealth`（实现 `IDamageable`）、`EnemyView`（订阅事件做闪色/销毁） |
 | `Assets/Scripts/Game/World/` | 场地规则：`ArenaBounds`（横向取所有背景块的并集、纵向按 `arena.json` 比例，夹玩家） |
 | `Assets/Scripts/Game/UI/` | 屏幕 UI：`AimReticleView`（按住瞄准键时把圆环准星贴到鼠标位置） |
-| `Assets/Editor/` | 编辑器工具，不打包：`FlatMoveSetup`（平面走位所需的刚体/碰撞体/区域引用）、`EnemySetup`（用胶囊占位生成两种敌人）、`EnemyTagSetup`（给靶子打 `Enemy` 标签）、`AimReticleSetup`（生成 UGUI 准星与画布） |
+| `Assets/Editor/` | 编辑器工具，不打包：`FlatMoveSetup`（平面走位所需的刚体/碰撞体/区域引用）、`EnemySetup`（生成近战 Spine 敌人与远程胶囊敌人）、`EnemyTagSetup`（给靶子打 `Enemy` 标签）、`AimReticleSetup`（生成 UGUI 准星与画布） |
 | `Assets/Scripts/*/ZeroWalker.*.asmdef` | 程序集边界。跨层引用必须显式声明 |
-| `Assets/Resources/Content/data/*.json` | **所有可调数值**。改手感只改这里。`assets.json` 是资源 key 登记表（动画名、枪口骨骼、瞄准时转动哪根骨骼）；`arena.json` 是可行走的纵向范围（相对单块背景图高的比例；横向就是地图宽度，不在这里）；`enemies.json` 是两种敌人的数值；`ui.json` 是屏幕 UI 尺寸（准星外圈与中心点直径）；`input.json` 是键位（运行时覆盖 Input Actions 的绑定） |
+| `Assets/Resources/Content/data/*.json` | **所有可调数值**。改手感只改这里。`assets.json` 是资源 key 登记表（动画名、枪口骨骼、瞄准时转动哪根骨骼）；`arena.json` 是可行走的纵向范围（相对单块背景图高的比例；横向就是地图宽度，不在这里）；`enemies.json` 是两种敌人的数值；`ui.json` 是屏幕 UI 尺寸（准星外圈与中心点直径）；`input.json` 是键位（运行时覆盖 Input Actions 的绑定）；`animation.json` 里 `moveTimeScale` 是玩家移动动画倍率、`meleeMoveTimeScale` 是近战敌人移动（Run）动画倍率 |
 | `Assets/Resources/Content/Input/` | 输入动作定义：`PlayerControls.inputactions`（`Move`/`Attack`/`Aim`/`Dash`/`Melee`/`Pointer` 六个动作，Move 是 2D 复合键、Dash 有两条绑定）。具体键位不写在这里，由 `input.json` 覆盖 |
 | `Assets/Resources/Content/i18n/ui.csv` | **所有玩家可见文案**。中英两列 |
 | `Assets/Spine/` | Spine 运行时（第三方，含 `spine-unity` 程序集）。不改 |
@@ -98,7 +98,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-conventions
 Unity 侧（脚本跑不了的）：
 
 - **什么算过**——Unity 编辑器重新编译后 Console 没有红色 error；必要时先跑一次菜单 `ZeroWalker/应用平面走位配置（W/S + 活动范围）`；进入 Play，A/D 左右、W/S 纵深八向走位且**走不出活动范围**（不会被柱子/靶子挡住、不会掉出画面）、**贴住上下边界时角色不抖动**、左 Shift 或**空格**冲刺（0.7 秒冷却，只走水平）、F 近战（挥到敌人身上会掉血）、按住左键连射（**不按右键时朝面朝方向平射**）、**按住右键出现白色圆环准星并跟着鼠标，此时子弹朝准星方向飞（仰角不超过 `aimMaxAngle`，准星移到头顶也只会贴着上限打），并且射击时枪管跟着准星抬/压（枪口随腕关节转，子弹从枪管尖端出）**，靶子 3 发打掉并在 2 秒后复活。
-- **敌人验收**——跑一次菜单 `ZeroWalker/生成敌人（胶囊占位）`（生成占位胶囊、两个预制体并摆进场景），Play 里：近战敌人在出生点附近来回巡逻，靠近后加速追玩家，贴身时先停一下再扑击；远程敌人站着不动，进视野后停顿一下再开枪，子弹能命中玩家（目前只播命中特效）；两种敌人都能被玩家子弹打死，死后消失。
+- **敌人验收**——跑一次菜单 `ZeroWalker/生成敌人`（近战用 ClanMelee 的 Spine 素材、远程仍是胶囊占位；只重建近战预制体并替换场景里的近战实例，保留远程与位置），Play 里：近战敌人播放 Run（放慢）在出生点附近来回巡逻，靠近后加速追击，贴身时先停一下再播 Attack_1 扑击；远程敌人站着不动，进视野后停顿一下再开枪，子弹能命中玩家（目前只播命中特效）；两种敌人都能被玩家子弹打死，死后消失（近战先播 Death 再消失）。
 - **怎么反着验一次**——把 `player.json` 的 `moveSpeed` 改成 50，Play 里角色明显变快，说明数值真的从 JSON 走；改回。
 - **怎么反着验活动范围**——把 `arena.json` 的 `maxY` 从 `0.6` 改成 `0.35`，Play 里往上走会提前停住；改回。
 - **怎么反着验事件解耦**——临时注释掉 `MuzzlePoint.cs:66` 那行 `_controller.Fired += HandleFired;`，Play 里开枪不再有火光（子弹照常出），说明火光确实走事件而不是直接调用；还原。
@@ -130,6 +130,7 @@ Unity 侧（脚本跑不了的）：
 - 玩家没有受击/死亡状态。
 - 敌人 AI 是「直线追」：没有寻路、不会绕障、不会跳平台；两种敌人各只有一套参数，还不能按关卡配置不同强度的同类敌人。
 - 敌人打中玩家只播命中特效（玩家没有血量），近战扑击也没有击退。
+- 近战敌人已接 ClanMelee Spine 动画，但前摇/扑击/硬直共用 Attack_1，没有单独的扑击动画与受击动作；远程敌人仍是胶囊占位，只有受击闪色与死亡消失。
 - 瞄准准星依赖鼠标指针（PC 可用）：移动端没有指针，准星会一直停在屏幕中心，等触屏输入一起做。
 - 色彩空间是 Gamma（2D 项目默认），改 Linear 需要重做贴图色彩校验。
 - 移动端未做触屏输入（见拍板记录「待决定」）。

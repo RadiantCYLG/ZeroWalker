@@ -7,12 +7,12 @@
 
 | 敌人 | 外观 | 行为 | 血量 |
 | --- | --- | --- | --- |
-| 近战型 `MeleeEnemy` | 暖红胶囊占位 | 在出生点左右 `patrolRange` 内来回巡逻；玩家进入 `detectRadius` 后加速追击；进到 `attackRange` 站住前摇，然后扑出去；扑中一次造成一次命中 | 3 |
+| 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`） | 在出生点左右 `patrolRange` 内来回巡逻；玩家进入 `detectRadius` 后加速追击；进到 `attackRange` 站住前摇，然后扑出去；扑中一次造成一次命中 | 3 |
 | 远程型 `RangedEnemy` | 紫色胶囊占位 | 原地不动；玩家进入 `detectRadius` 后转身瞄准，前摇结束朝玩家打一发子弹，然后冷却，重复 | 2 |
 
-两者都能被玩家子弹打死，死后先闪一下再消失。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
+两者都能被玩家子弹打死，死后先闪一下再消失（近战会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
 
-生成方式：Unity 菜单 **`ZeroWalker/生成敌人（胶囊占位）`**（`Assets/Editor/EnemySetup.cs`）。它会生成两张胶囊 PNG、两个预制体（`Assets/Prefabs/Enemies/`），在场景里摆一只近战（右侧）和一只远程（左侧），并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
+生成方式：Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）。近战预制体使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程仍用脚本生成的胶囊 PNG；在场景里摆一只近战（右侧）和一只远程（左侧），并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。重跑菜单只重建近战、保留已有远程预制体与实例、以及敌人当前在场景里的位置。
 
 ## 2. 分两层：大脑只管想，组件只管做
 
@@ -32,6 +32,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **大脑**（`Assets/Scripts/Core/Ai/MeleeEnemyBrain.cs`、`RangedEnemyBrain.cs`）：不 `using UnityEngine`，不知道刚体、动画、预制体存在，只回答「这一帧想干什么」。
 - **落地**（`Assets/Scripts/Game/Enemies/`）：每物理帧采一份 `EnemySenses` 喂给大脑，拿到 `EnemyIntent` 后落实成引擎动作。
 - 这样拆的好处：行为可以脱离 Unity 推演（给一串 senses 就能测状态迁移）；换表现（换成 Spine 动画、换贴图）不用动状态机；调参只动 JSON。
+- **近战表现**（`Assets/Scripts/Game/Enemies/MeleeEnemyView.cs`）：只订阅 `MeleeEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`，不反向改逻辑。动画映射——`Patrol`/`Chase` 播 `Run`（循环，速度倍率取 `animation.json` 的 `meleeMoveTimeScale`，默认 0.6 放慢慢走）；`Windup` 起播 `Attack_1`（不循环，扑击与硬直期间沿用同一段）；攻击播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。动画名登记在 `assets.json` 的 `meleeEnemy.animations`。
 
 ## 3. 感知与意图的契约
 
@@ -168,5 +169,6 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **一套参数**：每种敌人只有一份数值，不能在同一关放「弱一点/强一点」的同种敌人。
 - **玩家不会死**：玩家没有血量，敌人命中只播特效；近战扑击没有击退、没有受击硬直。
 - **敌人只有两种死法**：玩家子弹（`BulletSide.Player`，打 `Enemy` 标签）和玩家近战（`PlayerController.MeleeStrike` 的身前盒子）。两者都走 `IDamageable`，扣的是 `EnemyHealth` 同一份血。
-- **没有动画**：占位是胶囊 Sprite，只有受击闪色与死亡消失；正式 Spine 动画、攻击动作、朝向翻转的表现细节都还没接。
+- **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程仍是胶囊 Sprite，只有受击闪色与死亡消失；朝向翻转仍靠 `visual.localScale.x` 镜像。
+- **近战受击/移动没有额外动作**：没有受击硬直动画、没有转身/停步动画；待机只回 Idle。
 - **远程不会走位**：站着不动，玩家绕到背后也只是转身继续打。

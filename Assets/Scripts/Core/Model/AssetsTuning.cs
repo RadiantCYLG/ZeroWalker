@@ -12,9 +12,13 @@ namespace ZeroWalker.Core.Model
         /// <summary>Spine 运行时资源（骨骼动画）的 key。</summary>
         public SpineAssets spine = new SpineAssets();
 
+        /// <summary>近战敌人的 Spine 动画 key。</summary>
+        public EnemySpineAssets meleeEnemy = new EnemySpineAssets();
+
         public void Validate(List<string> problems)
         {
             spine.Validate(problems);
+            meleeEnemy.Validate(problems);
         }
     }
 
@@ -85,6 +89,45 @@ namespace ZeroWalker.Core.Model
             if (string.IsNullOrEmpty(value))
             {
                 problems.Add("assets.spine.animations." + field + " 不能为空");
+            }
+        }
+    }
+
+    /// <summary>近战敌人用到的 Spine 动画名（骨架是 ClanMelee）。</summary>
+    public sealed class EnemySpineAssets
+    {
+        public EnemySpineAnimations animations = new EnemySpineAnimations();
+
+        public void Validate(List<string> problems)
+        {
+            animations.Validate(problems);
+        }
+    }
+
+    /// <summary>近战敌人各状态对应的动画名。</summary>
+    public sealed class EnemySpineAnimations
+    {
+        public string idle = "Idle";
+
+        /// <summary>移动用 Run（素材里没有单独的 Move 动画），播放速度由 animation.json 的 meleeMoveTimeScale 压低。</summary>
+        public string move = "Run";
+
+        public string attack = "Attack_1";
+        public string die = "Death";
+
+        public void Validate(List<string> problems)
+        {
+            RequireName(problems, "idle", idle);
+            RequireName(problems, "move", move);
+            RequireName(problems, "attack", attack);
+            RequireName(problems, "die", die);
+        }
+
+        private static void RequireName(List<string> problems, string field, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                problems.Add("assets.meleeEnemy.animations." + field + " 不能为空");
             }
         }
     }

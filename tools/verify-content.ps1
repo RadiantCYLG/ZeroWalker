@@ -107,9 +107,9 @@ $schema = @{
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
     'effects.json'   = @('muzzleFlash', 'hitFlash', 'hitEffectTint', 'hitEffectDestroyDelay')
-    'animation.json' = @('defaultMix', 'moveTimeScale')
+    'animation.json' = @('defaultMix', 'moveTimeScale', 'meleeMoveTimeScale')
     'muzzle.json'    = @('fallbackOffset')
-    'assets.json'    = @('spine')
+    'assets.json'    = @('spine', 'meleeEnemy')
 }
 
 Write-Host ("内容目录：" + $dataDir)
@@ -293,6 +293,7 @@ if ($content.ContainsKey('animation.json')) {
     $a = $content['animation.json']
     Check-Range 'animation.defaultMix' $a.defaultMix 0 2
     Check-Range 'animation.moveTimeScale' $a.moveTimeScale 0.1 4
+    Check-Range 'animation.meleeMoveTimeScale' $a.meleeMoveTimeScale 0.1 4
 }
 
 if ($content.ContainsKey('muzzle.json')) {
@@ -345,6 +346,43 @@ if ($content.ContainsKey('assets.json')) {
             foreach ($key in $expectedAnimations) {
                 if ($actualAnimations -contains $key) {
                     Check-Text ('assets.spine.animations.' + $key) $animations.$key
+                }
+            }
+        }
+    }
+
+    if ($null -eq $assetTuning.meleeEnemy) {
+        Fail 'assets.meleeEnemy 缺失'
+    }
+    else {
+        $meleeAnimations = $assetTuning.meleeEnemy.animations
+        if ($null -eq $meleeAnimations) {
+            Fail 'assets.meleeEnemy.animations 缺失'
+        }
+        else {
+            $expectedMeleeAnimations = @('idle', 'move', 'attack', 'die')
+            $actualMeleeAnimations = @($meleeAnimations.PSObject.Properties.Name)
+            $meleeSchemaOk = $true
+
+            foreach ($key in $expectedMeleeAnimations) {
+                if ($actualMeleeAnimations -notcontains $key) {
+                    Fail ('assets.meleeEnemy.animations 缺少字段 ' + $key)
+                    $meleeSchemaOk = $false
+                }
+            }
+            foreach ($key in $actualMeleeAnimations) {
+                if ($expectedMeleeAnimations -notcontains $key) {
+                    Fail ('assets.meleeEnemy.animations 有多余字段 ' + $key + '（拼写错误？）')
+                    $meleeSchemaOk = $false
+                }
+            }
+            if ($meleeSchemaOk) {
+                Pass 'assets.meleeEnemy.animations 字段集合正确'
+            }
+
+            foreach ($key in $expectedMeleeAnimations) {
+                if ($actualMeleeAnimations -contains $key) {
+                    Check-Text ('assets.meleeEnemy.animations.' + $key) $meleeAnimations.$key
                 }
             }
         }

@@ -1,4 +1,5 @@
 using System.IO;
+using Spine.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,16 +11,16 @@ using ZeroWalker.VFX;
 namespace ZeroWalker.EditorTools
 {
     /// <summary>
-    /// 用胶囊占位生成两种敌人，并把它们摆进当前场景：
-    /// 近战型（巡逻 → 追击 → 前摇 → 扑击）与远程型（瞄准 → 开火 → 冷却）。
-    /// 占位美术是脚本画出来的 PNG，正式素材到位后只换 Sprite，逻辑与预制体结构都不用改。
-    /// 幂等：重复执行会重建预制体、替换场景里的旧实例。
+    /// 生成两种敌人并把它们摆进当前场景：
+    /// 近战型（巡逻 → 追击 → 前摇 → 扑击，用 ClanMelee 的 Spine 素材）与
+    /// 远程型（瞄准 → 开火 → 冷却，仍是胶囊占位）。
+    /// 重复执行只重建近战预制体并替换场景里的旧近战实例，保留远程预制体/实例上的手工调参。
     /// </summary>
     public static class EnemySetup
     {
         private const string SpriteFolder = "Assets/ArtRes/Enemies";
         private const string PrefabFolder = "Assets/Prefabs/Enemies";
-        private const string MeleeSpritePath = SpriteFolder + "/Enemy_Melee.png";
+        private const string MeleeSkeletonDataPath = "Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset";
         private const string RangedSpritePath = SpriteFolder + "/Enemy_Ranged.png";
         private const string MeleePrefabPath = PrefabFolder + "/MeleeEnemy.prefab";
         private const string RangedPrefabPath = PrefabFolder + "/RangedEnemy.prefab";
@@ -31,10 +32,14 @@ namespace ZeroWalker.EditorTools
         private const int CapsuleHeight = 96;
         private const float PixelsPerUnit = 100f;
 
+        // 近战碰撞体贴合 ClanMelee 骨架（约 1.58×2.44 米）：脚底在原点，胶囊从脚到头顶
+        private static readonly Vector2 MeleeColliderSize = new Vector2(0.85f, 2.1f);
+        private static readonly Vector2 MeleeColliderOffset = new Vector2(0f, 1.05f);
+
         private static readonly Vector2 MeleeSpawn = new Vector2(5.0f, 0.1f);
         private static readonly Vector2 RangedSpawn = new Vector2(-5.0f, 0.9f);
 
-        [MenuItem("ZeroWalker/生成敌人（胶囊占位）", priority = 30)]
+        [MenuItem("ZeroWalker/生成敌人", priority = 30)]
         public static void Generate()
         {
             if (Application.isPlaying)
@@ -43,13 +48,16 @@ namespace ZeroWalker.EditorTools
                 return;
             }
 
+            var skeletonData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(MeleeSkeletonDataPath);
+            if (skeletonData == null)
+            {
+                Debug.LogError("[EnemySetup] 找不到 " + MeleeSkeletonDataPath + "，无法生成近战敌人。");
+                return;
+            }
+
             var createdTag = EnemyTagSetup.EnsureTag(GameTags.Enemy);
 
-            EnsureFolder(SpriteFolder);
             EnsureFolder(PrefabFolder);
-
-            var meleeSprite = EnsureCapsuleSprite(MeleeSpritePath, new Color32(226, 98, 78, 255), new Color32(118, 42, 36, 255));
-            var rangedSprite = EnsureCapsuleSprite(RangedSpritePath, new Color32(170, 118, 226, 255), new Color32(82, 48, 118, 255));
 
             var bulletPrefab = AssetDatabase.LoadAssetAtPath<Bullet>(BulletPrefabPath);
             if (bulletPrefab == null)
@@ -59,14 +67,27 @@ namespace ZeroWalker.EditorTools
             if (hitEffectPrefab == null)
                 Debug.LogWarning("[EnemySetup] 找不到 " + HitEffectPrefabPath + "，近战扑击不会有命中特效。");
 
-            var meleePrefab = BuildMelee(meleeSprite, hitEffectPrefab);
-            var rangedPrefab = BuildRanged(rangedSprite, bulletPrefab);
+            var meleePrefab = BuildMelee(skeletonData, hitEffectPrefab);
+
+            // 远程敌人仍用胶囊占位：预制体已存在就保留，避免冲掉手工调过的碰撞体/视觉
+            var rangedPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RangedPrefabPath);
+            if (rangedPrefab == null)
+            {
+                EnsureFolder(SpriteFolder);
+                var rangedSprite = EnsureCapsuleSprite(RangedSpritePath, new Color32(170, 118, 226, 255), new Color32(82, 48, 118, 255));
+                rangedPrefab = BuildRanged(rangedSprite, bulletPrefab);
+            }
 
             var scene = EditorSceneManager.GetActiveScene();
             var container = EnsureContainer();
 
-            var melee = Place(meleePrefab, container.transform, "MeleeEnemy", MeleeSpawn);
-            var ranged = Place(rangedPrefab, container.transform, "RangedEnemy", RangedSpawn);
+            var meleePosition = GetInstancePosition(container.transform, "MeleeEnemy", MeleeSpawn);
+            DestroyChild(container.transform, "MeleeEnemy");
+            var melee = Place(meleePrefab, container.transform, "MeleeEnemy", meleePosition);
+
+            var ranged = container.transform.Find("RangedEnemy");
+            if (ranged == null)
+                ranged = Place(rangedPrefab, container.transform, "RangedEnemy", RangedSpawn)?.transform;
 
             // 敌人子弹靠 Player 标签判断该不该命中
             var player = Object.FindObjectOfType<PlayerController>();
@@ -77,7 +98,7 @@ namespace ZeroWalker.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Selection.activeGameObject = melee != null ? melee : ranged;
+            Selection.activeGameObject = melee != null ? melee : ranged?.gameObject;
 
             Debug.Log("[EnemySetup] 完成：Tag" + (createdTag ? " 已新建" : " 已存在")
                 + "；近战敌人 " + (melee != null ? melee.transform.position.ToString() : "未放置")
@@ -85,12 +106,19 @@ namespace ZeroWalker.EditorTools
                 + "；玩家标签 = " + (player != null ? player.gameObject.tag : "无"));
         }
 
-        private static GameObject BuildMelee(Sprite sprite, HitEffect hitEffectPrefab)
+        private static GameObject BuildMelee(SkeletonDataAsset skeletonData, HitEffect hitEffectPrefab)
         {
-            var root = BuildRoot("MeleeEnemy", sprite, EnemyKind.Melee);
+            var root = BuildRoot("MeleeEnemy", EnemyKind.Melee, MeleeColliderSize, MeleeColliderOffset);
+
+            var visual = root.transform.Find("Visual");
+            var skeletonAnimation = SkeletonAnimation.AddToGameObject(visual.gameObject, skeletonData);
+            skeletonAnimation.GetComponent<MeshRenderer>().sortingOrder = 1;
+
+            var view = root.AddComponent<MeleeEnemyView>();
+            SetReference(view, "skeletonAnimation", skeletonAnimation);
 
             var agent = root.AddComponent<MeleeEnemy>();
-            SetReference(agent, "visual", root.transform.Find("Visual"));
+            SetReference(agent, "visual", visual);
             SetReference(agent, "hitEffectPrefab", hitEffectPrefab);
 
             return SavePrefab(root, MeleePrefabPath);
@@ -98,22 +126,32 @@ namespace ZeroWalker.EditorTools
 
         private static GameObject BuildRanged(Sprite sprite, Bullet bulletPrefab)
         {
-            var root = BuildRoot("RangedEnemy", sprite, EnemyKind.Ranged);
+            var root = BuildRoot("RangedEnemy", EnemyKind.Ranged, new Vector2(0.55f, 0.9f), new Vector2(0f, 0.45f));
+
+            var visual = root.transform.Find("Visual");
+            var renderer = visual.gameObject.AddComponent<SpriteRenderer>();
+            renderer.sprite = sprite;
+            renderer.sortingOrder = 1;
+
+            // 受击闪色由 EnemyView 直接改这个渲染器的颜色，不要挂 SpriteFlash：
+            // SpriteFlash 是「一次性特效」，Awake 里会把自己隐藏，挂在敌人身上会让敌人一进 Play 就消失。
+            var view = root.AddComponent<EnemyView>();
+            SetReference(view, "body", renderer);
 
             var muzzle = new GameObject("Muzzle");
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(0.45f, 0.5f, 0f);
 
             var agent = root.AddComponent<RangedEnemy>();
-            SetReference(agent, "visual", root.transform.Find("Visual"));
+            SetReference(agent, "visual", visual);
             SetReference(agent, "muzzle", muzzle.transform);
             SetReference(agent, "bulletPrefab", bulletPrefab);
 
             return SavePrefab(root, RangedPrefabPath);
         }
 
-        /// <summary>两种敌人共用的根：刚体、碰撞体、血量、视图、子物体 Visual。</summary>
-        private static GameObject BuildRoot(string name, Sprite sprite, EnemyKind kind)
+        /// <summary>两种敌人共用的根：刚体、碰撞体、血量、子物体 Visual；渲染与视图由各自生成。</summary>
+        private static GameObject BuildRoot(string name, EnemyKind kind, Vector2 colliderSize, Vector2 colliderOffset)
         {
             var root = new GameObject(name);
             root.tag = GameTags.Enemy;
@@ -127,25 +165,15 @@ namespace ZeroWalker.EditorTools
 
             var collider = root.AddComponent<CapsuleCollider2D>();
             collider.direction = CapsuleDirection2D.Vertical;
-            collider.size = new Vector2(0.55f, 0.9f);
-            collider.offset = new Vector2(0f, 0.45f);
+            collider.size = colliderSize;
+            collider.offset = colliderOffset;
             collider.isTrigger = true;
 
             var health = root.AddComponent<EnemyHealth>();
             SetEnum(health, "kind", (int)kind);
 
-            var view = root.AddComponent<EnemyView>();
-
             var visual = new GameObject("Visual");
             visual.transform.SetParent(root.transform, false);
-
-            var renderer = visual.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.sortingOrder = 1;
-
-            // 受击闪色由 EnemyView 直接改这个渲染器的颜色，不要挂 SpriteFlash：
-            // SpriteFlash 是「一次性特效」，Awake 里会把自己隐藏，挂在敌人身上会让敌人一进 Play 就消失。
-            SetReference(view, "body", renderer);
 
             return root;
         }
@@ -163,19 +191,24 @@ namespace ZeroWalker.EditorTools
             if (container == null)
                 container = new GameObject(ContainerName);
 
-            // 去掉上一次生成的实例，避免重复执行后场景里堆一串敌人
-            var old = new System.Collections.Generic.List<GameObject>();
-            for (var i = container.transform.childCount - 1; i >= 0; i--)
-            {
-                var child = container.transform.GetChild(i).gameObject;
-                if (child.name == "MeleeEnemy" || child.name == "RangedEnemy")
-                    old.Add(child);
-            }
-
-            foreach (var go in old)
-                Object.DestroyImmediate(go);
-
             return container;
+        }
+
+        /// <summary>取已有实例的位置，重跑菜单时把敌人留在原地（用户可能手动挪过）。</summary>
+        private static Vector2 GetInstancePosition(Transform parent, string name, Vector2 fallback)
+        {
+            var existing = parent.Find(name);
+            if (existing == null)
+                return fallback;
+
+            return existing.position;
+        }
+
+        private static void DestroyChild(Transform parent, string name)
+        {
+            var old = parent.Find(name);
+            if (old != null)
+                Object.DestroyImmediate(old.gameObject);
         }
 
         private static GameObject Place(GameObject prefab, Transform parent, string name, Vector2 position)

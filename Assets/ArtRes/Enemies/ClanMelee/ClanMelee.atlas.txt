@@ -1,0 +1,209 @@
+
+ClanMelee.png
+size: 461,142
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+chest
+  rotate: false
+  xy: 335, 79
+  size: 54, 61
+  orig: 54, 61
+  offset: 0, 0
+  index: -1
+eye_close
+  rotate: true
+  xy: 327, 36
+  size: 38, 12
+  orig: 38, 12
+  offset: 0, 0
+  index: -1
+eye_open
+  rotate: false
+  xy: 152, 3
+  size: 40, 13
+  orig: 40, 13
+  offset: 0, 0
+  index: -1
+face
+  rotate: true
+  xy: 214, 2
+  size: 44, 26
+  orig: 44, 26
+  offset: 0, 0
+  index: -1
+foot_back
+  rotate: false
+  xy: 185, 124
+  size: 30, 16
+  orig: 30, 16
+  offset: 0, 0
+  index: -1
+foot_front
+  rotate: true
+  xy: 412, 12
+  size: 29, 17
+  orig: 29, 17
+  offset: 0, 0
+  index: -1
+fx/fx_ClanMelee_attck0001
+  rotate: true
+  xy: 442, 52
+  size: 37, 17
+  orig: 37, 17
+  offset: 0, 0
+  index: -1
+fx/fx_ClanMelee_attck0002
+  rotate: true
+  xy: 442, 13
+  size: 37, 17
+  orig: 37, 17
+  offset: 0, 0
+  index: -1
+fx/fx_ClanMelee_attck0003
+  rotate: false
+  xy: 341, 27
+  size: 37, 16
+  orig: 37, 17
+  offset: 0, 0
+  index: -1
+hand_back
+  rotate: false
+  xy: 341, 45
+  size: 33, 32
+  orig: 33, 32
+  offset: 0, 0
+  index: -1
+hand_back_upper
+  rotate: false
+  xy: 159, 55
+  size: 57, 65
+  orig: 57, 65
+  offset: 0, 0
+  index: -1
+hand_down_lower
+  rotate: true
+  xy: 47, 3
+  size: 46, 44
+  orig: 46, 44
+  offset: 0, 0
+  index: -1
+hand_front
+  rotate: false
+  xy: 242, 12
+  size: 32, 34
+  orig: 33, 34
+  offset: 0, 0
+  index: -1
+hand_front_lower
+  rotate: false
+  xy: 276, 26
+  size: 49, 48
+  orig: 49, 48
+  offset: 0, 0
+  index: -1
+hand_front_upper
+  rotate: false
+  xy: 218, 70
+  size: 56, 70
+  orig: 56, 70
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 93, 10
+  size: 57, 44
+  orig: 57, 44
+  offset: 0, 0
+  index: -1
+helm_back
+  rotate: false
+  xy: 88, 56
+  size: 69, 64
+  orig: 69, 64
+  offset: 0, 0
+  index: -1
+helm_front
+  rotate: false
+  xy: 2, 51
+  size: 84, 69
+  orig: 84, 69
+  offset: 0, 0
+  index: -1
+jaw
+  rotate: false
+  xy: 218, 48
+  size: 53, 20
+  orig: 53, 20
+  offset: 0, 0
+  index: -1
+knee_back
+  rotate: true
+  xy: 344, 6
+  size: 19, 28
+  orig: 19, 28
+  offset: 0, 0
+  index: -1
+knee_front
+  rotate: true
+  xy: 380, 13
+  size: 28, 30
+  orig: 28, 30
+  offset: 0, 0
+  index: -1
+leg_back_lower
+  rotate: true
+  xy: 152, 18
+  size: 35, 60
+  orig: 35, 61
+  offset: 0, 1
+  index: -1
+leg_back_upper
+  rotate: false
+  xy: 391, 43
+  size: 49, 46
+  orig: 49, 46
+  offset: 0, 0
+  index: -1
+leg_front_lower
+  rotate: true
+  xy: 391, 91
+  size: 49, 63
+  orig: 49, 63
+  offset: 0, 0
+  index: -1
+leg_front_upper
+  rotate: false
+  xy: 2, 2
+  size: 43, 47
+  orig: 43, 47
+  offset: 0, 0
+  index: -1
+nose
+  rotate: false
+  xy: 276, 2
+  size: 23, 22
+  orig: 23, 22
+  offset: 0, 0
+  index: -1
+pelvis
+  rotate: false
+  xy: 276, 76
+  size: 57, 64
+  orig: 57, 64
+  offset: 0, 0
+  index: -1
+shadow
+  rotate: false
+  xy: 301, 2
+  size: 41, 9
+  orig: 41, 9
+  offset: 0, 0
+  index: -1
+weapon
+  rotate: true
+  xy: 2, 122
+  size: 18, 181
+  orig: 18, 181
+  offset: 0, 0
+  index: -1
