@@ -59,7 +59,6 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       move                移动动画名（巡逻与追击共用；播放速度由 animation.json 的 meleeMoveTimeScale 控制）
       attack              攻击动画名（从前摇开始播放，覆盖扑击与硬直）
       die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
-      die                 死亡动画名
 
 --------------------------------------------------------------------
 bullet.json —— 子弹的飞行与外观数值
@@ -81,19 +80,36 @@ camera.json —— 2D 相机跟随参数（CameraFollow2D 读取）
   lockY          是否锁定 Y 轴（true = 只跟随水平方向）
 
 --------------------------------------------------------------------
-effects.json —— 纯表现类特效参数（枪口火光、命中闪光）
+effects.json —— 纯表现类特效参数（枪口火光、命中闪光、子弹光效、玩家阴影）
 --------------------------------------------------------------------
-作用：控制闪光特效持续多久、缩放变化、染色与销毁延迟；不影响伤害判定。
-  muzzleFlash                   枪口火光特效
+作用：控制闪光特效持续多久、缩放变化、染色与销毁延迟，子弹飞行光效和玩家脚下阴影；不影响伤害判定。
+  muzzleFlash                   枪口火光（星芒层）
     duration                      持续时间（秒）
     startScale                    起始缩放
     endScale                      结束缩放
-  hitFlash                      命中闪光特效
+  muzzleGlowFlash               枪口火光（光晕层，与星芒层同时播放）
+    duration                      持续时间（秒）
+    startScale                    起始缩放
+    endScale                      结束缩放
+  hitFlash                      命中闪光（星芒层）
+    duration                      持续时间（秒）
+    startScale                    起始缩放
+    endScale                      结束缩放
+  hitGlowFlash                  命中闪光（光晕层，与星芒层同时播放）
     duration                      持续时间（秒）
     startScale                    起始缩放
     endScale                      结束缩放
   hitEffectTint                 命中特效的默认叠加色（RGBA，各通道 0–1）
   hitEffectDestroyDelay         命中特效在闪光结束后的额外保留时间（秒）
+  bulletFx                      子弹飞行光效（光晕 + 拖尾，随子弹颜色染色）
+    glowScale                     光晕子精灵相对子弹的缩放（x、y、z）
+    glowAlpha                     光晕不透明度（0–1）
+    trailScale                    拖尾子精灵相对子弹的缩放（x 为长度方向）
+    trailOffset                   拖尾中心相对子弹的局部偏移（x 负值拖在身后）
+    trailAlpha                    拖尾不透明度（0–1）
+  playerShadow                  玩家脚底阴影（参考近战敌人阴影的软椭圆，贴在 Player 根节点下）
+    color                         阴影颜色（RGBA，各通道 0–1）
+    scale                         阴影相对椭圆贴图的缩放（x 横向拉宽、y 纵向压扁）
 
 --------------------------------------------------------------------
 enemies.json —— 两种敌人的属性数值

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using ZeroWalker.Core.Model;
 using ZeroWalker.Framework.Content;
@@ -33,6 +34,9 @@ namespace ZeroWalker.Combat
 
         /// <summary>本发子弹实际使用的着色。</summary>
         public Color ShotColor { get; private set; } = Color.white;
+
+        /// <summary>发射后广播本发子弹的着色；飞行光效、音效等表现订阅。</summary>
+        public event Action<Color> Launched;
 
         /// <summary>子弹可调数值（来自 Content/data/bullet.json）。</summary>
         private BulletTuning Tuning
@@ -74,6 +78,7 @@ namespace ZeroWalker.Combat
 
             _body.velocity = _direction * _speed;
 
+            Launched?.Invoke(ShotColor);
             Destroy(gameObject, Tuning.lifeTime);
         }
 

@@ -13,6 +13,8 @@ namespace ZeroWalker.VFX
     public class HitEffect : MonoBehaviour
     {
         [SerializeField] private SpriteFlash flash;
+        [Tooltip("可选的第二层光晕；留空则只有星芒层")]
+        [SerializeField] private SpriteFlash glowFlash;
 
         private Color _tint;
 
@@ -32,6 +34,7 @@ namespace ZeroWalker.VFX
             // 命中火花比枪口火光更大更慢，使用 hitFlash 档
             _tint = effects.hitEffectTint.ToColor();
             if (flash != null) flash.UseProfile(effects.hitFlash);
+            if (glowFlash != null) glowFlash.UseProfile(effects.hitGlowFlash);
         }
 
         /// <summary>由子弹在生成时调用，让特效颜色与射出它的子弹保持一致。</summary>
@@ -42,14 +45,19 @@ namespace ZeroWalker.VFX
 
         private void Start()
         {
-            if (flash == null)
+            if (flash == null && glowFlash == null)
             {
                 Destroy(gameObject);
                 return;
             }
 
-            flash.Play(_tint);
-            Destroy(gameObject, flash.Duration + Tuning.hitEffectDestroyDelay);
+            if (flash != null) flash.Play(_tint);
+            if (glowFlash != null) glowFlash.Play(_tint);
+
+            var duration = Mathf.Max(
+                flash != null ? flash.Duration : 0f,
+                glowFlash != null ? glowFlash.Duration : 0f);
+            Destroy(gameObject, duration + Tuning.hitEffectDestroyDelay);
         }
     }
 }

@@ -73,6 +73,20 @@ function Check-Flash($label, $flash) {
     Check-Range ($label + ".endScale") $flash.endScale 0.01 20
 }
 
+function Check-Vec3($label, $vector, $min, $max) {
+    if ($null -eq $vector) {
+        Fail ($label + " 缺失")
+        return
+    }
+    foreach ($axis in @('x', 'y', 'z')) {
+        if ($null -eq $vector.PSObject.Properties[$axis]) {
+            Fail ($label + "." + $axis + " 缺失")
+            return
+        }
+        Check-Range ($label + "." + $axis) $vector.$axis $min $max
+    }
+}
+
 function Check-FieldSet($label, $object, $fields) {
     if ($null -eq $object) {
         Fail ($label + " 缺失")
@@ -106,7 +120,7 @@ $schema = @{
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale')
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
-    'effects.json'   = @('muzzleFlash', 'hitFlash', 'hitEffectTint', 'hitEffectDestroyDelay')
+    'effects.json'   = @('muzzleFlash', 'muzzleGlowFlash', 'hitFlash', 'hitGlowFlash', 'hitEffectTint', 'hitEffectDestroyDelay', 'bulletFx', 'playerShadow')
     'animation.json' = @('defaultMix', 'moveTimeScale', 'meleeMoveTimeScale')
     'muzzle.json'    = @('fallbackOffset')
     'assets.json'    = @('spine', 'meleeEnemy')
@@ -284,9 +298,30 @@ if ($content.ContainsKey('camera.json')) {
 if ($content.ContainsKey('effects.json')) {
     $e = $content['effects.json']
     Check-Flash 'effects.muzzleFlash' $e.muzzleFlash
+    Check-Flash 'effects.muzzleGlowFlash' $e.muzzleGlowFlash
     Check-Flash 'effects.hitFlash' $e.hitFlash
+    Check-Flash 'effects.hitGlowFlash' $e.hitGlowFlash
     Check-Range 'effects.hitEffectDestroyDelay' $e.hitEffectDestroyDelay 0 5
     Check-Color 'effects.hitEffectTint' $e.hitEffectTint
+
+    if ($null -eq $e.bulletFx) {
+        Fail 'effects.bulletFx 缺失'
+    }
+    else {
+        Check-Vec3 'effects.bulletFx.glowScale' $e.bulletFx.glowScale 0.01 20
+        Check-Vec3 'effects.bulletFx.trailScale' $e.bulletFx.trailScale 0.01 20
+        Check-Vec3 'effects.bulletFx.trailOffset' $e.bulletFx.trailOffset -10 10
+        Check-Range 'effects.bulletFx.glowAlpha' $e.bulletFx.glowAlpha 0 1
+        Check-Range 'effects.bulletFx.trailAlpha' $e.bulletFx.trailAlpha 0 1
+    }
+
+    if ($null -eq $e.playerShadow) {
+        Fail 'effects.playerShadow 缺失'
+    }
+    else {
+        Check-Color 'effects.playerShadow.color' $e.playerShadow.color
+        Check-Vec3 'effects.playerShadow.scale' $e.playerShadow.scale 0.01 20
+    }
 }
 
 if ($content.ContainsKey('animation.json')) {

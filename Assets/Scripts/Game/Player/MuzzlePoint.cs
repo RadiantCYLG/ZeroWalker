@@ -26,6 +26,8 @@ namespace ZeroWalker.Player
 
         [Header("枪口火光")]
         [SerializeField] private SpriteFlash flash;
+        [Tooltip("可选的第二层光晕；留空则只有星芒层")]
+        [SerializeField] private SpriteFlash glowFlash;
 
         private Bone _bone;
         private Bone _aimBone;
@@ -114,6 +116,12 @@ namespace ZeroWalker.Player
                 skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
         }
 
+        private void Start()
+        {
+            if (glowFlash != null)
+                glowFlash.UseProfile(ContentLoader.Current.effects.muzzleGlowFlash);
+        }
+
         private void OnEnable()
         {
             _controller = GetComponentInParent<PlayerController>();
@@ -148,11 +156,18 @@ namespace ZeroWalker.Player
         /// <summary>在枪口播放一次火光，并乘上指定着色（特殊子弹使用自己的颜色）。</summary>
         public void PlayFlash(int facing, Color tint)
         {
-            if (flash == null) return;
+            var position = WorldPosition;
+            PlayLayer(flash, position, tint);
+            PlayLayer(glowFlash, position, tint);
+        }
 
-            flash.transform.position = WorldPosition;
-            flash.transform.localScale = Vector3.one * Mathf.Abs(flash.transform.localScale.x);
-            flash.Play(tint);
+        private static void PlayLayer(SpriteFlash layer, Vector3 position, Color tint)
+        {
+            if (layer == null) return;
+
+            layer.transform.position = position;
+            layer.transform.localScale = Vector3.one * Mathf.Abs(layer.transform.localScale.x);
+            layer.Play(tint);
         }
 
         /// <summary>
@@ -179,6 +194,8 @@ namespace ZeroWalker.Player
             // 火光存活期间跟随枪口，避免角色移动时火光掉队
             if (flash != null && flash.IsPlaying)
                 flash.transform.position = WorldPosition;
+            if (glowFlash != null && glowFlash.IsPlaying)
+                glowFlash.transform.position = WorldPosition;
         }
 
         private void EnsureBones()

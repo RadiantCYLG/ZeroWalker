@@ -1,14 +1,35 @@
 {
   "muzzleFlash": {
-    "duration": 0.06,
-    "startScale": 0.9,
-    "endScale": 1.35
+    "duration": 0.09,
+    "startScale": 1.1,
+    "endScale": 1.8
+  },
+  "muzzleGlowFlash": {
+    "duration": 0.08,
+    "startScale": 1.2,
+    "endScale": 2.1
   },
   "hitFlash": {
-    "duration": 0.15,
-    "startScale": 0.7,
-    "endScale": 1.5
+    "duration": 0.22,
+    "startScale": 0.8,
+    "endScale": 2.0
+  },
+  "hitGlowFlash": {
+    "duration": 0.22,
+    "startScale": 0.9,
+    "endScale": 2.2
   },
   "hitEffectTint": { "r": 0.35, "g": 0.95, "b": 1, "a": 1 },
-  "hitEffectDestroyDelay": 0.02
+  "hitEffectDestroyDelay": 0.02,
+  "bulletFx": {
+    "glowScale": { "x": 2.2, "y": 2.0, "z": 1.0 },
+    "glowAlpha": 0.55,
+    "trailScale": { "x": 3.2, "y": 0.9, "z": 1.0 },
+    "trailOffset": { "x": -0.7, "y": 0, "z": 0 },
+    "trailAlpha": 0.5
+  },
+  "playerShadow": {
+    "color": { "r": 0.02, "g": 0.03, "b": 0.05, "a": 0.5 },
+    "scale": { "x": 1.6, "y": 0.85, "z": 1.0 }
+  }
 }
