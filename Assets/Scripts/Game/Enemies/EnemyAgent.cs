@@ -86,7 +86,7 @@ namespace ZeroWalker.Enemies
         /// <summary>把大脑给出的意图落实成速度与朝向。</summary>
         protected void ApplyIntent(in EnemyIntent intent)
         {
-            _body.velocity = new Vector2(intent.MoveX, 0f);
+            _body.velocity = new Vector2(intent.MoveX, intent.MoveY);
 
             if (intent.Facing == 0 || visual == null)
                 return;
@@ -94,5 +94,35 @@ namespace ZeroWalker.Enemies
             var scale = visual.localScale;
             visual.localScale = new Vector3(Mathf.Abs(scale.x) * intent.Facing, scale.y, scale.z);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>场景视图调试：在 XY 平面画一个范围圆（与 2D 走位同一平面）。</summary>
+        protected static void DrawDebugCircle(Vector3 center, float radius, Color color)
+        {
+            const int segments = 48;
+            Gizmos.color = color;
+            var previous = center + new Vector3(radius, 0f, 0f);
+            for (var i = 1; i <= segments; i++)
+            {
+                var angle = i * Mathf.PI * 2f / segments;
+                var point = center + new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f);
+                Gizmos.DrawLine(previous, point);
+                previous = point;
+            }
+        }
+
+        /// <summary>场景视图调试：画「敌人→玩家」的检测射线，颜色区分是否在发现半径内。</summary>
+        protected static void DrawDebugDetectionRay(Vector3 origin, float detectRadius, Color inRangeColor, Color outOfRangeColor)
+        {
+            var player = Object.FindObjectOfType<PlayerController>();
+            if (player == null)
+                return;
+
+            var target = player.transform.position;
+            var inRange = Vector2.Distance(origin, target) <= detectRadius;
+            Gizmos.color = inRange ? inRangeColor : outOfRangeColor;
+            Gizmos.DrawLine(origin, target);
+        }
+#endif
     }
 }

@@ -6,8 +6,11 @@ namespace ZeroWalker.Core.Ai
     /// </summary>
     public struct EnemyIntent
     {
-        /// <summary>期望的水平速度（世界单位/秒，0 表示站住）。</summary>
+        /// <summary>期望的水平速度（世界单位/秒，0 表示不横向动）。</summary>
         public float MoveX;
+
+        /// <summary>期望的纵向（纵深）速度（世界单位/秒，0 表示不纵向动）。</summary>
+        public float MoveY;
 
         /// <summary>想要的朝向：1 向右、-1 向左、0 保持不动。</summary>
         public int Facing;

@@ -58,6 +58,7 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       idle                待机动画名（攻击播完后回到它）
       move                移动动画名（巡逻与追击共用；播放速度由 animation.json 的 meleeMoveTimeScale 控制）
       attack              攻击动画名（从前摇开始播放，覆盖扑击与硬直）
+      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
       die                 死亡动画名
 
 --------------------------------------------------------------------
@@ -103,15 +104,15 @@ enemies.json —— 两种敌人的属性数值
   deathDelay             死亡后延迟多久销毁（秒）
   melee                  近战型敌人：巡逻 → 追击 → 前摇 → 扑击 → 硬直
     maxHealth              血量
-    patrolSpeed            巡逻速度（米/秒）
-    chaseSpeed             追击速度（米/秒）
-    patrolRange            巡逻范围：以出生点为中心左右各多少米
-    detectRadius           发现玩家的半径（米）
+    patrolSpeed            巡逻速度（米/秒，只沿水平方向）
+    chaseSpeed             追击速度（米/秒，二维平面内沿「自己→玩家」方向移动，斜向总速度不变）
+    patrolRange            巡逻范围：以出生点为中心左右各多少米（只沿水平）
+    detectRadius           发现玩家的半径（米，二维平面距离）
     loseRadius             追丢玩家的半径（米，不能小于 detectRadius）
-    attackRange            进入扑击前摇的距离（米）
+    attackRange            进入扑击前摇的距离（米，二维平面距离）
     hitRadius              扑击命中判定半径（米，不能小于 attackRange）
     windupTime             扑击前摇时间（秒），给玩家躲避的窗口
-    lungeSpeed             扑击速度（米/秒）
+    lungeSpeed             扑击速度（米/秒，沿前摇结束时锁定的「敌人→玩家」方向）
     lungeTime              扑击持续时间（秒）
     cooldown               扑击后的硬直/冷却时间（秒）
   ranged                 远程型敌人：站桩，进入视野后瞄准 → 开火 → 冷却

@@ -25,7 +25,7 @@ namespace ZeroWalker.Core.Ai
     /// 近战型地面敌人的大脑：纯 C# 有限状态机，不碰引擎。
     /// 每帧吃一份 <see cref="EnemySenses"/>、吐一个 <see cref="EnemyIntent"/>，
     /// 由 Game 层的敌人组件落实成刚体速度与攻击判定，所以状态机可以脱离 Unity 单测。
-    /// 状态迁移：巡逻 →(看见玩家) 追击 →(进入攻击距离) 前摇 → 扑击 → 硬直 → 追击/巡逻。
+    /// 状态迁移：巡逻 →(看见玩家) 追击（平面八方向）→(进入攻击距离) 前摇 → 扑击 → 硬直 → 追击/巡逻。
     /// </summary>
     public sealed class MeleeEnemyBrain
     {
@@ -35,6 +35,9 @@ namespace ZeroWalker.Core.Ai
         private int _facing = 1;
         private int _patrolDirection = 1;
         private bool _hitThisLunge;
+        private float _lungeX = 1f;
+        private float _lungeY;
+        private const float ZeroDistance = 0.0001f;
 
         /// <summary>当前状态（只读，调试与测试用）。</summary>
         public MeleeEnemyState State { get; private set; } = MeleeEnemyState.Patrol;
@@ -122,7 +125,12 @@ namespace ZeroWalker.Core.Ai
                 return;
             }
 
-            intent.MoveX = _tuning.chaseSpeed * intent.Facing;
+            // 八方向追击：沿「自己→玩家」的单位方向走，斜向总速度仍等于 chaseSpeed
+            if (senses.PlayerDistance > ZeroDistance)
+            {
+                intent.MoveX = _tuning.chaseSpeed * senses.DeltaX / senses.PlayerDistance;
+                intent.MoveY = _tuning.chaseSpeed * senses.DeltaY / senses.PlayerDistance;
+            }
         }
 
         private void Windup(float dt, EnemySenses senses, ref EnemyIntent intent)
@@ -135,12 +143,25 @@ namespace ZeroWalker.Core.Ai
                 State = MeleeEnemyState.Lunge;
                 _timer = _tuning.lungeTime;
                 _hitThisLunge = false;
+
+                // 锁定前摇结束这一刻「敌人→玩家」的方向；玩家可以在扑击途中躲开
+                if (senses.HasPlayer && senses.PlayerDistance > ZeroDistance)
+                {
+                    _lungeX = senses.DeltaX / senses.PlayerDistance;
+                    _lungeY = senses.DeltaY / senses.PlayerDistance;
+                }
+                else
+                {
+                    _lungeX = intent.Facing;
+                    _lungeY = 0f;
+                }
             }
         }
 
         private void Lunge(float dt, EnemySenses senses, ref EnemyIntent intent)
         {
-            intent.MoveX = _tuning.lungeSpeed * intent.Facing;
+            intent.MoveX = _tuning.lungeSpeed * _lungeX;
+            intent.MoveY = _tuning.lungeSpeed * _lungeY;
             _timer -= dt;
 
             if (!_hitThisLunge && senses.HasPlayer && senses.PlayerDistance <= _tuning.hitRadius)
@@ -154,6 +175,7 @@ namespace ZeroWalker.Core.Ai
                 State = MeleeEnemyState.Recover;
                 _timer = _tuning.cooldown;
                 intent.MoveX = 0f;
+                intent.MoveY = 0f;
             }
         }
 

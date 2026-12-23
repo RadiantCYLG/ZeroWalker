@@ -7,7 +7,7 @@
 
 | 敌人 | 外观 | 行为 | 血量 |
 | --- | --- | --- | --- |
-| 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`） | 在出生点左右 `patrolRange` 内来回巡逻；玩家进入 `detectRadius` 后加速追击；进到 `attackRange` 站住前摇，然后扑出去；扑中一次造成一次命中 | 3 |
+| 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
 | 远程型 `RangedEnemy` | 紫色胶囊占位 | 原地不动；玩家进入 `detectRadius` 后转身瞄准，前摇结束朝玩家打一发子弹，然后冷却，重复 | 2 |
 
 两者都能被玩家子弹打死，死后先闪一下再消失（近战会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
@@ -23,7 +23,7 @@ EnemySenses（每帧采集：距离、方位）
 Core/Ai/*Brain（纯 C# 有限状态机）
         │
         ▼
-EnemyIntent（MoveX、Facing、Attack、Shoot）
+EnemyIntent（MoveX、MoveY、Facing、Attack、Shoot）
         │
         ▼
 Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效）
@@ -45,12 +45,14 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `PlayerX` / `PlayerY` | 玩家位置 |
 | `PlayerDistance` | 两者距离（`Vector2.Distance`） |
 | `DeltaX` | `PlayerX - SelfX`，判断朝左还是朝右 |
+| `DeltaY` | `PlayerY - SelfY`，判断玩家在纵深的哪一侧 |
 
 `Assets/Scripts/Core/Ai/EnemyIntent.cs`（大脑吐，Game 层执行）：
 
 | 字段 | 含义 |
 | --- | --- |
-| `MoveX` | 这一帧想要的水平速度（正右负左，0 就是站住） |
+| `MoveX` | 这一帧想要的水平速度（正右负左，0 表示不横向动） |
+| `MoveY` | 这一帧想要的纵向（纵深）速度（正上负下，0 表示不纵向动） |
 | `Facing` | 想朝哪边（1 右 / -1 左），`EnemyAgent` 用它翻 `visual.localScale.x` |
 | `Attack` | 这一帧发生一次近战命中（近战扑击用） |
 | `Shoot` | 这一帧开一枪（远程用） |
@@ -77,9 +79,9 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 状态 | 做什么 | 关键参数 |
 | --- | --- | --- |
 | `Patrol` | 朝当前方向以 `patrolSpeed` 走；走到 `出生点 ± patrolRange` 先掉头再走（避免在边界反复抖） | `patrolSpeed`、`patrolRange` |
-| `Chase` | 朝玩家方向以 `chaseSpeed` 追；`PlayerDistance <= attackRange` 进前摇；超过 `loseRadius` 放弃回巡逻 | `chaseSpeed`、`attackRange`、`loseRadius` |
+| `Chase` | 沿「自己→玩家」的单位方向，以 `chaseSpeed` 在平面内八方向追击（斜向总速度不变）；`PlayerDistance <= attackRange` 进前摇；超过 `loseRadius` 放弃回巡逻 | `chaseSpeed`、`attackRange`、`loseRadius` |
 | `Windup` | 站住不动，`windupTime` 秒后扑出去（给玩家反应时间） | `windupTime` |
-| `Lunge` | 以 `lungeSpeed` 朝前摇时的朝向冲 `lungeTime` 秒；途中第一次进到 `hitRadius` 时置一次 `Attack` | `lungeSpeed`、`lungeTime`、`hitRadius` |
+| `Lunge` | 以前摇结束时锁定的「敌人→玩家」方向、按 `lungeSpeed` 冲 `lungeTime` 秒；途中第一次进到 `hitRadius` 时置一次 `Attack` | `lungeSpeed`、`lungeTime`、`hitRadius` |
 | `Recover` | 站住 `cooldown` 秒（硬直），结束后还看得见就回 `Chase`，否则回 `Patrol` | `cooldown` |
 
 设计取舍：
@@ -165,7 +167,8 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 
 ## 10. 已知限制
 
-- **直线追**：没有寻路、不会绕障、不会跳平台；活动范围只有纵向带子，敌人和玩家一样被夹在里面（敌人没有单独的区域约束）。
+- **直线追**：沿平面直线朝玩家走（八方向，不寻路），没有绕障、不会跳平台；活动范围只有纵向带子，玩家被夹在里面，敌人没有单独的区域约束。
+- **外观尺寸**：近战视觉已缩放到 `0.73`（约 1.78 米高，略矮于玩家 1.92 米），Scene 视图里能直接看到近战/远程的发现/追丢/攻击范围圈与指向玩家的检测射线（黄色发现、淡黄追丢、红色攻击距离、淡红命中半径；射线红色表示当前在发现半径内，灰色表示范围外）。
 - **一套参数**：每种敌人只有一份数值，不能在同一关放「弱一点/强一点」的同种敌人。
 - **玩家不会死**：玩家没有血量，敌人命中只播特效；近战扑击没有击退、没有受击硬直。
 - **敌人只有两种死法**：玩家子弹（`BulletSide.Player`，打 `Enemy` 标签）和玩家近战（`PlayerController.MeleeStrike` 的身前盒子）。两者都走 `IDamageable`，扣的是 `EnemyHealth` 同一份血。

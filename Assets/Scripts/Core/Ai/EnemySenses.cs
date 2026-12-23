@@ -25,5 +25,11 @@ namespace ZeroWalker.Core.Ai
         {
             get { return PlayerX - SelfX; }
         }
+
+        /// <summary>玩家相对自己的纵深差（正数＝在上方）。</summary>
+        public float DeltaY
+        {
+            get { return PlayerY - SelfY; }
+        }
     }
 }

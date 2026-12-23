@@ -61,5 +61,26 @@ namespace ZeroWalker.Enemies
             var effect = Instantiate(hitEffectPrefab, Player.transform.position, Quaternion.identity);
             effect.SetTint(ContentLoader.Current.effects.hitEffectTint.ToColor());
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void OnDrawGizmos()
+        {
+            var melee = ContentLoader.Current.enemies.melee;
+            var center = transform.position;
+
+            // 感知/攻击范围（与逻辑判定用的距离一致）
+            DrawDebugCircle(center, melee.detectRadius, new Color(1f, 0.9f, 0.3f, 0.9f));
+            DrawDebugCircle(center, melee.loseRadius, new Color(1f, 0.9f, 0.3f, 0.35f));
+            DrawDebugCircle(center, melee.attackRange, new Color(1f, 0.35f, 0.2f, 0.9f));
+            DrawDebugCircle(center, melee.hitRadius, new Color(1f, 0.35f, 0.2f, 0.4f));
+
+            // 检测射线：当前在发现半径内为红色，否则灰色
+            DrawDebugDetectionRay(
+                center,
+                melee.detectRadius,
+                new Color(1f, 0.2f, 0.2f, 1f),
+                new Color(0.7f, 0.7f, 0.7f, 0.7f));
+        }
+#endif
     }
 }

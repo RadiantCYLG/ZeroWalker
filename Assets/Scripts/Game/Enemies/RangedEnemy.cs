@@ -50,5 +50,19 @@ namespace ZeroWalker.Enemies
             var bullet = Instantiate(bulletPrefab, origin, Quaternion.identity);
             bullet.Launch(direction, BulletSide.Enemy, false, ContentLoader.Current.enemies.ranged.bulletSpeed);
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private void OnDrawGizmos()
+        {
+            var ranged = ContentLoader.Current.enemies.ranged;
+            var center = transform.position;
+            DrawDebugCircle(center, ranged.detectRadius, new Color(1f, 0.9f, 0.3f, 0.9f));
+            DrawDebugDetectionRay(
+                center,
+                ranged.detectRadius,
+                new Color(1f, 0.2f, 0.2f, 1f),
+                new Color(0.7f, 0.7f, 0.7f, 0.7f));
+        }
+#endif
     }
 }

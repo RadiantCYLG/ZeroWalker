@@ -32,9 +32,12 @@ namespace ZeroWalker.EditorTools
         private const int CapsuleHeight = 96;
         private const float PixelsPerUnit = 100f;
 
-        // 近战碰撞体贴合 ClanMelee 骨架（约 1.58×2.44 米）：脚底在原点，胶囊从脚到头顶
-        private static readonly Vector2 MeleeColliderSize = new Vector2(0.85f, 2.1f);
-        private static readonly Vector2 MeleeColliderOffset = new Vector2(0f, 1.05f);
+        // 近战视觉缩放：ClanMelee 骨架原高约 2.44 米，乘 0.73 ≈ 1.78 米，略矮于玩家 Blitz（约 1.92 米）
+        private const float MeleeVisualScale = 0.73f;
+
+        // 近战碰撞体贴合缩放后的 ClanMelee 骨架：脚底在原点，胶囊从脚到头顶
+        private static readonly Vector2 MeleeColliderSize = new Vector2(0.85f, 2.1f) * MeleeVisualScale;
+        private static readonly Vector2 MeleeColliderOffset = new Vector2(0f, 1.05f * MeleeVisualScale);
 
         private static readonly Vector2 MeleeSpawn = new Vector2(5.0f, 0.1f);
         private static readonly Vector2 RangedSpawn = new Vector2(-5.0f, 0.9f);
@@ -111,6 +114,7 @@ namespace ZeroWalker.EditorTools
             var root = BuildRoot("MeleeEnemy", EnemyKind.Melee, MeleeColliderSize, MeleeColliderOffset);
 
             var visual = root.transform.Find("Visual");
+            visual.localScale = new Vector3(MeleeVisualScale, MeleeVisualScale, 1f);
             var skeletonAnimation = SkeletonAnimation.AddToGameObject(visual.gameObject, skeletonData);
             skeletonAnimation.GetComponent<MeshRenderer>().sortingOrder = 1;
 
