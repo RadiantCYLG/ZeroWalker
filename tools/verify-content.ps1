@@ -223,7 +223,7 @@ if ($content.ContainsKey('enemies.json')) {
     Check-Range 'enemies.hitFlashDuration' $e.hitFlashDuration 0 5
     Check-Color 'enemies.hitColor' $e.hitColor
 
-    $meleeFields = @('maxHealth', 'patrolSpeed', 'chaseSpeed', 'patrolRange', 'detectRadius', 'loseRadius', 'attackRange', 'hitRadius', 'windupTime', 'lungeSpeed', 'lungeTime', 'cooldown')
+    $meleeFields = @('maxHealth', 'patrolSpeed', 'chaseSpeed', 'patrolRange', 'detectRadius', 'loseRadius', 'attackRange', 'hitRadius', 'windupTime', 'lungeSpeed', 'lungeTime', 'cooldown', 'separationRadius', 'separationSpeed')
     Check-FieldSet 'enemies.melee' $e.melee $meleeFields
     $m = $e.melee
     Check-Range 'enemies.melee.maxHealth' $m.maxHealth 1 1000
@@ -238,6 +238,8 @@ if ($content.ContainsKey('enemies.json')) {
     Check-Range 'enemies.melee.lungeSpeed' $m.lungeSpeed 0.1 50
     Check-Range 'enemies.melee.lungeTime' $m.lungeTime 0.01 5
     Check-Range 'enemies.melee.cooldown' $m.cooldown 0 10
+    Check-Range 'enemies.melee.separationRadius' $m.separationRadius 0.1 50
+    Check-Range 'enemies.melee.separationSpeed' $m.separationSpeed 0.1 50
     if ([double]$m.loseRadius -ge [double]$m.detectRadius) {
         Pass 'enemies.melee 追丢半径不小于发现半径'
     }

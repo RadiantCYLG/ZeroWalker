@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using ZeroWalker.Core.Ai;
 using ZeroWalker.Player;
@@ -15,6 +16,8 @@ namespace ZeroWalker.Enemies
         [Tooltip("用于左右翻面的视觉节点；留空则翻自身")]
         [SerializeField] private Transform visual;
 
+        private static readonly List<EnemyAgent> Active = new List<EnemyAgent>();
+
         private Rigidbody2D _body;
         private EnemyHealth _health;
         private PlayerController _player;
@@ -22,6 +25,9 @@ namespace ZeroWalker.Enemies
         protected Rigidbody2D Body => _body;
         protected EnemyHealth Health => _health;
         protected PlayerController Player => _player;
+
+        /// <summary>场景里所有还活着的敌人（死亡会关闭组件，这里仍保留引用直到销毁）。</summary>
+        protected static IReadOnlyList<EnemyAgent> ActiveAgents => Active;
 
         protected virtual void Awake()
         {
@@ -35,6 +41,13 @@ namespace ZeroWalker.Enemies
 
             if (visual == null)
                 visual = transform;
+
+            Active.Add(this);
+        }
+
+        private void OnDestroy()
+        {
+            Active.Remove(this);
         }
 
         protected virtual void Start()

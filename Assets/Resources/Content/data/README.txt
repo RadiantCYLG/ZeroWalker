@@ -131,6 +131,8 @@ enemies.json —— 两种敌人的属性数值
     lungeSpeed             扑击速度（米/秒，沿前摇结束时锁定的「敌人→玩家」方向）
     lungeTime              扑击持续时间（秒）
     cooldown               扑击后的硬直/冷却时间（秒）
+    separationRadius       与其他敌人保持的最小中心距离（米），进入后按重叠程度被推开
+    separationSpeed        敌人互相推开的最大速度（米/秒），叠加在 AI 意图速度上
   ranged                 远程型敌人：站桩，进入视野后瞄准 → 开火 → 冷却
     maxHealth              血量
     detectRadius           发现玩家的半径（米）

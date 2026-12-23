@@ -14,7 +14,9 @@
     "windupTime": 0.25,
     "lungeSpeed": 7.0,
     "lungeTime": 0.18,
-    "cooldown": 0.8
+    "cooldown": 0.8,
+    "separationRadius": 1.2,
+    "separationSpeed": 4.0
   },
   "ranged": {
     "maxHealth": 2,

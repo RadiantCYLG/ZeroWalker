@@ -40,6 +40,7 @@ namespace ZeroWalker.Enemies
                 return;
 
             var intent = _brain.Tick(Time.fixedDeltaTime, senses);
+            AddSeparation(ref intent);
             ApplyIntent(intent);
 
             if (_brain.State != _lastState)
@@ -50,6 +51,52 @@ namespace ZeroWalker.Enemies
 
             if (intent.Attack)
                 HitPlayer();
+        }
+
+        /// <summary>
+        /// 与其他敌人保持间距：进入 separationRadius 的邻居会按重叠程度把本敌人推开。
+        /// 推力在 ApplyIntent 前叠加到意图速度上，不影响大脑自己的追/扑判定。
+        /// </summary>
+        private void AddSeparation(ref EnemyIntent intent)
+        {
+            var tuning = ContentLoader.Current.enemies.melee;
+            var radius = tuning.separationRadius;
+            var speed = tuning.separationSpeed;
+            if (radius <= 0f || speed <= 0f)
+                return;
+
+            var self = (Vector2)transform.position;
+            var push = Vector2.zero;
+            var others = ActiveAgents;
+
+            for (var i = 0; i < others.Count; i++)
+            {
+                var other = others[i];
+                if (other == null || other == this || !other.isActiveAndEnabled)
+                    continue;
+
+                var offset = self - (Vector2)other.transform.position;
+                var distance = offset.magnitude;
+                if (distance >= radius)
+                    continue;
+
+                var direction = distance > 0.0001f ? offset / distance : FallbackDirection(other);
+                var weight = 1f - distance / radius;
+                push += direction * (weight * speed);
+            }
+
+            if (push.sqrMagnitude > speed * speed)
+                push = push.normalized * speed;
+
+            intent.MoveX += push.x;
+            intent.MoveY += push.y;
+        }
+
+        /// <summary>两名敌人完全重合时按实例顺序固定分到左右两侧，避免除零和方向随帧翻转。</summary>
+        private Vector2 FallbackDirection(EnemyAgent other)
+        {
+            var sign = GetInstanceID() < other.GetInstanceID() ? -1f : 1f;
+            return new Vector2(sign, 0f);
         }
 
         /// <summary>玩家还没有血量，命中只播特效。</summary>

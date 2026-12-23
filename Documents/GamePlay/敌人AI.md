@@ -84,6 +84,8 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `Lunge` | 以前摇结束时锁定的「敌人→玩家」方向、按 `lungeSpeed` 冲 `lungeTime` 秒；途中第一次进到 `hitRadius` 时置一次 `Attack` | `lungeSpeed`、`lungeTime`、`hitRadius` |
 | `Recover` | 站住 `cooldown` 秒（硬直），结束后还看得见就回 `Chase`，否则回 `Patrol` | `cooldown` |
 
+**多只近战敌人不重叠**：`MeleeEnemy` 每物理帧在 AI 意图之后、写刚体速度之前做一次分离——遍历场景里所有存活的敌人（`EnemyAgent.ActiveAgents`），对每个距离小于 `separationRadius` 的邻居，按重叠程度把本敌人朝远离邻居的方向推开，单个敌人的总推力上限为 `separationSpeed`；完全重合时按实例 ID 左右分开。分离只改速度，不改状态机，也不影响命中判定。
+
 设计取舍：
 
 - **发现半径与追丢半径分开**（`detectRadius` 5 < `loseRadius` 8）。只用半径会在这个圈边上来回切换状态（追一步、丢一步），加迟滞后就稳定了。
@@ -133,6 +135,8 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `melee.lungeSpeed` | 7.0 | 扑击速度 |
 | `melee.lungeTime` | 0.18 | 扑击持续秒数 |
 | `melee.cooldown` | 0.8 | 扑完的硬直秒数 |
+| `melee.separationRadius` | 1.2 | 与其他敌人保持的最小中心距离（米） |
+| `melee.separationSpeed` | 4.0 | 敌人互相推开的最大速度（米/秒） |
 | `ranged.maxHealth` | 2 | 挨几发死 |
 | `ranged.detectRadius` | 8.0 | 开火视野 |
 | `ranged.aimTime` | 0.35 | 瞄准前摇 |

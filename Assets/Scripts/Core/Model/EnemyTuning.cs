@@ -66,6 +66,12 @@ namespace ZeroWalker.Core.Model
         /// <summary>扑击后的硬直时间。</summary>
         public float cooldown = 0.8f;
 
+        /// <summary>与其他敌人保持的最小中心距离（米），进入这个范围会被推开。</summary>
+        public float separationRadius = 1.2f;
+
+        /// <summary>互相推开时的最大速度（米/秒）。</summary>
+        public float separationSpeed = 4f;
+
         public void Validate(List<string> problems)
         {
             if (maxHealth <= 0) problems.Add("enemies.melee.maxHealth 必须大于 0");
@@ -80,6 +86,8 @@ namespace ZeroWalker.Core.Model
             if (lungeSpeed <= 0f) problems.Add("enemies.melee.lungeSpeed 必须大于 0");
             if (lungeTime <= 0f) problems.Add("enemies.melee.lungeTime 必须大于 0");
             if (cooldown < 0f) problems.Add("enemies.melee.cooldown 不能为负数");
+            if (separationRadius <= 0f) problems.Add("enemies.melee.separationRadius 必须大于 0");
+            if (separationSpeed <= 0f) problems.Add("enemies.melee.separationSpeed 必须大于 0");
         }
     }
 
