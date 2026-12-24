@@ -4,5 +4,7 @@
   "damage": 1,
   "normalColor": { "r": 1, "g": 1, "b": 1, "a": 1 },
   "specialColor": { "r": 0.35, "g": 0.95, "b": 1, "a": 1 },
-  "specialScale": 1.2
+  "specialScale": 1.2,
+  "enemyColor": { "r": 1, "g": 0.16, "b": 0.16, "a": 1 },
+  "enemyScale": 1.5
 }

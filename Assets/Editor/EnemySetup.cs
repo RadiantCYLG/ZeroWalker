@@ -135,6 +135,8 @@ namespace ZeroWalker.EditorTools
             var visual = root.transform.Find("Visual");
             visual.localScale = new Vector3(RangedVisualScale, RangedVisualScale, 1f);
             var skeletonAnimation = SkeletonAnimation.AddToGameObject(visual.gameObject, skeletonData);
+            // ClanRanged 美术默认朝左；翻转骨架初始朝向，让 EnemyAgent 的 visual.localScale.x 翻面与美术朝向一致
+            skeletonAnimation.initialFlipX = true;
             skeletonAnimation.GetComponent<MeshRenderer>().sortingOrder = 1;
 
             var view = root.AddComponent<RangedEnemyView>();

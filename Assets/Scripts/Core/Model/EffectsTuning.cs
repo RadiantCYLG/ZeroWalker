@@ -42,6 +42,15 @@ namespace ZeroWalker.Core.Model
 
         /// <summary>拖尾的不透明度（0–1）。</summary>
         public float trailAlpha = 0.5f;
+
+        /// <summary>敌方子弹光晕相对子弹局部坐标的缩放；可用非等比缩放把软椭圆压成圆形光晕。</summary>
+        public Vec3 enemyGlowScale = new Vec3(0.85f, 2.55f, 1f);
+
+        /// <summary>敌方子弹光晕的不透明度（0–1）。</summary>
+        public float enemyGlowAlpha = 0.35f;
+
+        /// <summary>敌方子弹拖尾的不透明度（0–1）。</summary>
+        public float enemyTrailAlpha = 0.35f;
     }
 
     /// <summary>
@@ -96,6 +105,7 @@ namespace ZeroWalker.Core.Model
                 ValidateScale("effects.bulletFx.glowScale", bulletFx.glowScale, problems);
                 ValidateScale("effects.bulletFx.trailScale", bulletFx.trailScale, problems);
                 ValidateOffset("effects.bulletFx.trailOffset", bulletFx.trailOffset, problems);
+                ValidateScale("effects.bulletFx.enemyGlowScale", bulletFx.enemyGlowScale, problems);
 
                 if (bulletFx.glowAlpha < 0f || bulletFx.glowAlpha > 1f)
                 {
@@ -105,6 +115,16 @@ namespace ZeroWalker.Core.Model
                 if (bulletFx.trailAlpha < 0f || bulletFx.trailAlpha > 1f)
                 {
                     problems.Add("effects.bulletFx.trailAlpha 超出范围 [0, 1]");
+                }
+
+                if (bulletFx.enemyGlowAlpha < 0f || bulletFx.enemyGlowAlpha > 1f)
+                {
+                    problems.Add("effects.bulletFx.enemyGlowAlpha 超出范围 [0, 1]");
+                }
+
+                if (bulletFx.enemyTrailAlpha < 0f || bulletFx.enemyTrailAlpha > 1f)
+                {
+                    problems.Add("effects.bulletFx.enemyTrailAlpha 超出范围 [0, 1]");
                 }
             }
 

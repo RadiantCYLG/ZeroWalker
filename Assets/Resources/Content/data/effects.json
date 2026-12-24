@@ -26,7 +26,10 @@
     "glowAlpha": 0.55,
     "trailScale": { "x": 3.2, "y": 0.9, "z": 1.0 },
     "trailOffset": { "x": -0.7, "y": 0, "z": 0 },
-    "trailAlpha": 0.5
+    "trailAlpha": 0.5,
+    "enemyGlowScale": { "x": 0.85, "y": 2.55, "z": 1.0 },
+    "enemyGlowAlpha": 0.35,
+    "enemyTrailAlpha": 0.35
   },
   "playerShadow": {
     "color": { "r": 0.02, "g": 0.03, "b": 0.05, "a": 0.5 },

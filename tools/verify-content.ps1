@@ -117,7 +117,7 @@ $schema = @{
     'arena.json'     = @('minY', 'maxY')
     'ui.json'        = @('aimRingSize', 'aimDotSize')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
-    'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale')
+    'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
     'effects.json'   = @('muzzleFlash', 'muzzleGlowFlash', 'hitFlash', 'hitGlowFlash', 'hitEffectTint', 'hitEffectDestroyDelay', 'bulletFx', 'playerShadow')
@@ -269,8 +269,10 @@ if ($content.ContainsKey('bullet.json')) {
     Check-Range 'bullet.lifeTime' $b.lifeTime 0.01 20
     Check-Range 'bullet.damage' $b.damage 1 100
     Check-Range 'bullet.specialScale' $b.specialScale 0.1 10
+    Check-Range 'bullet.enemyScale' $b.enemyScale 0.1 10
     Check-Color 'bullet.normalColor' $b.normalColor
     Check-Color 'bullet.specialColor' $b.specialColor
+    Check-Color 'bullet.enemyColor' $b.enemyColor
 }
 
 if ($content.ContainsKey('target.json')) {
@@ -313,8 +315,11 @@ if ($content.ContainsKey('effects.json')) {
         Check-Vec3 'effects.bulletFx.glowScale' $e.bulletFx.glowScale 0.01 20
         Check-Vec3 'effects.bulletFx.trailScale' $e.bulletFx.trailScale 0.01 20
         Check-Vec3 'effects.bulletFx.trailOffset' $e.bulletFx.trailOffset -10 10
+        Check-Vec3 'effects.bulletFx.enemyGlowScale' $e.bulletFx.enemyGlowScale 0.01 20
         Check-Range 'effects.bulletFx.glowAlpha' $e.bulletFx.glowAlpha 0 1
         Check-Range 'effects.bulletFx.trailAlpha' $e.bulletFx.trailAlpha 0 1
+        Check-Range 'effects.bulletFx.enemyGlowAlpha' $e.bulletFx.enemyGlowAlpha 0 1
+        Check-Range 'effects.bulletFx.enemyTrailAlpha' $e.bulletFx.enemyTrailAlpha 0 1
     }
 
     if ($null -eq $e.playerShadow) {

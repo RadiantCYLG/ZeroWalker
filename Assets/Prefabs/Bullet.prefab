@@ -338,6 +338,7 @@ MonoBehaviour:
   normalColor: {r: 1, g: 1, b: 1, a: 1}
   specialColor: {r: 0.35, g: 0.95, b: 1, a: 1}
   specialSprite: {fileID: 21300000, guid: 3ab0326aa9a7e5b4d82662974f586138, type: 3}
+  enemySprite: {fileID: 21300000, guid: c8dc70826ea80684eaa1015825b95fc7, type: 3}
   specialScale: 1.2
   hitEffectPrefab: {fileID: 6137027173021441589, guid: 5ec1a2b7777a6654fa5d318b2d11f7ef, type: 3}
 --- !u!114 &1565469567214048718

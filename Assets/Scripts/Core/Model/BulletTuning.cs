@@ -23,6 +23,12 @@ namespace ZeroWalker.Core.Model
         /// <summary>特殊弹的缩放倍数。</summary>
         public float specialScale = 1.2f;
 
+        /// <summary>敌方子弹颜色。</summary>
+        public RgbaColor enemyColor = new RgbaColor(1f, 0.16f, 0.16f, 1f);
+
+        /// <summary>敌方子弹的缩放倍数。</summary>
+        public float enemyScale = 1.5f;
+
         public void Validate(List<string> problems)
         {
             if (speed <= 0f)
@@ -43,6 +49,11 @@ namespace ZeroWalker.Core.Model
             if (specialScale <= 0f)
             {
                 problems.Add("bullet.specialScale 必须大于 0");
+            }
+
+            if (enemyScale <= 0f)
+            {
+                problems.Add("bullet.enemyScale 必须大于 0");
             }
         }
     }

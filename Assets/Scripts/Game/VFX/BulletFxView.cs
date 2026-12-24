@@ -35,20 +35,21 @@ namespace ZeroWalker.VFX
         private void HandleLaunched(Color shotColor)
         {
             var tuning = ContentLoader.Current.effects.bulletFx;
+            var enemy = bullet != null && bullet.Side == BulletSide.Enemy;
 
             if (glow != null)
             {
                 var glowColor = shotColor;
-                glowColor.a = tuning.glowAlpha;
+                glowColor.a = enemy ? tuning.enemyGlowAlpha : tuning.glowAlpha;
                 glow.color = glowColor;
-                glow.transform.localScale = tuning.glowScale.ToVector3();
+                glow.transform.localScale = (enemy ? tuning.enemyGlowScale : tuning.glowScale).ToVector3();
                 glow.enabled = true;
             }
 
             if (trail != null)
             {
                 var trailColor = shotColor;
-                trailColor.a = tuning.trailAlpha;
+                trailColor.a = enemy ? tuning.enemyTrailAlpha : tuning.trailAlpha;
                 trail.color = trailColor;
                 trail.transform.localPosition = tuning.trailOffset.ToVector3();
                 trail.transform.localScale = tuning.trailScale.ToVector3();

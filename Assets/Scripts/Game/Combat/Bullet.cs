@@ -9,7 +9,7 @@ namespace ZeroWalker.Combat
     /// <summary>
     /// 直线飞行的子弹。
     /// 使用 Trigger 触发器 + 连续碰撞检测，命中「这一发该打的标签」后立即销毁（玩家子弹打 Enemy、敌人子弹打 Player），其它一律穿过。
-    /// 支持两种外观：普通子弹（保持原画颜色）与特殊子弹（OnAttack 事件射出，换用白色弹体并染成高亮色）。
+    /// 支持三种外观：普通子弹（保持原画颜色）、特殊子弹（OnAttack 事件射出，换用白色弹体并染成高亮色）与敌方子弹（圆形白色弹体染成红色）。
     /// 速度/存活时间/伤害/颜色等数值来自 Content/data/bullet.json。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -19,6 +19,9 @@ namespace ZeroWalker.Combat
         [Header("资源引用")]
         [Tooltip("特殊子弹使用的白色弹体贴图，配合 specialColor 染成高亮颜色")]
         [SerializeField] private Sprite specialSprite;
+
+        [Tooltip("敌方子弹使用的圆形白色弹体贴图，配合 enemyColor 染成红色")]
+        [SerializeField] private Sprite enemySprite;
 
         [Tooltip("命中目标时在命中点生成的特效预制体（播放结束后自行销毁）")]
         [SerializeField] private HitEffect hitEffectPrefab;
@@ -31,9 +34,13 @@ namespace ZeroWalker.Combat
         private float _speed;
         private bool _launched;
         private string _targetTag = GameTags.Enemy;
+        private BulletSide _side = BulletSide.Player;
 
         /// <summary>本发子弹实际使用的着色。</summary>
         public Color ShotColor { get; private set; } = Color.white;
+
+        /// <summary>本发子弹的阵营；飞行光效据此选择光晕参数。</summary>
+        public BulletSide Side => _side;
 
         /// <summary>发射后广播本发子弹的着色；飞行光效、音效等表现订阅。</summary>
         public event Action<Color> Launched;
@@ -64,6 +71,7 @@ namespace ZeroWalker.Combat
             if (direction.sqrMagnitude < 0.0001f) direction = Vector2.right;
 
             _targetTag = side == BulletSide.Player ? GameTags.Enemy : GameTags.Player;
+            _side = side;
             _direction = direction.normalized;
             _launched = true;
 
@@ -84,15 +92,27 @@ namespace ZeroWalker.Combat
 
         private void ApplyVisual(bool special)
         {
+            if (_side == BulletSide.Enemy)
+            {
+                ShotColor = Tuning.enemyColor.ToColor();
+                // 敌方子弹固定使用圆形白色弹体；贴图缺失时退回普通子弹外观
+                ApplyRenderer(enemySprite != null ? enemySprite : _normalSprite, Tuning.enemyScale);
+                return;
+            }
+
             ShotColor = special ? Tuning.specialColor.ToColor() : Tuning.normalColor.ToColor();
 
+            // 特殊子弹换用白色弹体贴图，染色后颜色才干净（橙色贴图直接染蓝会发绿）
+            ApplyRenderer(special && specialSprite != null ? specialSprite : _normalSprite,
+                special ? Tuning.specialScale : 1f);
+        }
+
+        private void ApplyRenderer(Sprite sprite, float scale)
+        {
             if (_renderer == null) return;
 
-            // 特殊子弹换用白色弹体贴图，染色后颜色才干净（橙色贴图直接染蓝会发绿）
-            _renderer.sprite = special && specialSprite != null ? specialSprite : _normalSprite;
+            _renderer.sprite = sprite;
             _renderer.color = ShotColor;
-
-            var scale = special ? Tuning.specialScale : 1f;
             transform.localScale = new Vector3(_baseScale.x * scale, _baseScale.y * scale, _baseScale.z);
         }
 

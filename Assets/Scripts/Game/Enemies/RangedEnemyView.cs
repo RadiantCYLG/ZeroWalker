@@ -138,14 +138,15 @@ namespace ZeroWalker.Enemies
             switch (state)
             {
                 case RangedEnemyState.Scan:
-                case RangedEnemyState.Aim:
                     Play(_animations.idle, true, 1f);
                     break;
 
-                case RangedEnemyState.Fire:
+                case RangedEnemyState.Aim:
+                    // 开火动作自带抬枪前摇，从瞄准开始播；Fire 只负责生成子弹，不重播动画
                     Play(_animations.shoot, false, 1f);
                     break;
 
+                case RangedEnemyState.Fire:
                 case RangedEnemyState.Cooldown:
                     // 开火动画播完由 HandleComplete 接回 Idle
                     break;
