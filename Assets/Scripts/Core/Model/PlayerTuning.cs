@@ -34,7 +34,14 @@ namespace ZeroWalker.Core.Model
         public float meleeRange = 1.4f;
 
         /// <summary>
-        /// 瞄准的最大仰角/俯角（度，相对水平方向，取绝对值）。
+        /// 是否启用瞄准角度限制。
+        /// false（默认）：不限制，子弹直接朝准星指的方向飞（可朝正上方/正下方）；
+        /// true：按 aimMaxAngle 把方向收进面向一侧的扇形。
+        /// </summary>
+        public bool limitAimAngle;
+
+        /// <summary>
+        /// 启用 limitAimAngle 时的最大仰角/俯角（度，相对水平方向，取绝对值）。
         /// 准星越过头顶时仰角会趋近 90°，这里把它夹到上限，子弹打不出「垂直朝天」。
         /// 必须小于 90（等于 90 就会有朝正上方的一发）。
         /// </summary>

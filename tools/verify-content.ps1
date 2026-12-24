@@ -112,7 +112,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $dataDir = Join-Path $root 'Assets\Resources\Content\data'
 
 $schema = @{
-    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'aimMaxAngle')
+    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'limitAimAngle', 'aimMaxAngle')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
     'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
@@ -177,6 +177,7 @@ if ($content.ContainsKey('player.json')) {
     Check-Range 'player.moveDeadzone' $p.moveDeadzone 0 0.99
     Check-Range 'player.meleeDamage' $p.meleeDamage 1 100
     Check-Range 'player.meleeRange' $p.meleeRange 0.1 10
+    Check-Bool 'player.limitAimAngle' $p.limitAimAngle
     Check-Range 'player.aimMaxAngle' $p.aimMaxAngle 1 89
 }
 

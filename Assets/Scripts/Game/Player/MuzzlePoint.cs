@@ -86,7 +86,7 @@ namespace ZeroWalker.Player
 
         /// <summary>
         /// 把枪口转向世界方向 <paramref name="worldDirection"/>（长度不必为 1）。
-        /// 每帧由攻击状态调用；方向已经是「面向一侧的扇形」里的值，这里只算相对水平方向的偏转。
+        /// 每帧由攻击状态调用；方向是 AimDirection（未限制角度时可能朝上/朝下），这里只算相对水平方向的偏转。
         /// </summary>
         public void SetAim(Vector2 worldDirection)
         {

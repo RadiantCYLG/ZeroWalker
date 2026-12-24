@@ -80,7 +80,8 @@ namespace ZeroWalker.Player
 
         /// <summary>
         /// 这一帧射击应当指向的世界方向（单位向量）。
-        /// 按住瞄准键时朝准星（已夹进面向一侧的扇形），否则朝面朝方向平射。
+        /// 按住瞄准键时朝准星（player.json 的 limitAimAngle 为 true 时才夹进面向一侧的扇形），
+        /// 否则朝面朝方向平射。
         /// 子弹和枪口朝向都取这一个方向，保证「枪指向哪、子弹就飞哪」。
         /// </summary>
         public Vector2 AimDirection
@@ -304,7 +305,7 @@ namespace ZeroWalker.Player
             var direction = new Vector3(aim.x, aim.y, 0f);
             if (Inputs.AimHeld)
             {
-                FaceTo(aim.x >= 0f ? 1f : -1f);
+                FaceTo(aim.x);
             }
 
             var bullet = Instantiate(bulletPrefab, muzzle.WorldPosition, Quaternion.identity);
@@ -320,8 +321,9 @@ namespace ZeroWalker.Player
         /// 把「准星所在的屏幕点」换算成枪口射出的方向。
         ///
         /// 只在瞄准时用：屏幕点先按「相机到枪口所在平面」的距离反投影成世界点，
-        /// 再取「枪口 → 该点」的方向。方向会被收进玩家面向一侧的扇形里：
-        /// 仰角/俯角绝对值不超过 player.json 的 aimMaxAngle，所以准星移到头顶也不会朝天开枪；
+        /// 再取「枪口 → 该点」的方向。
+        /// player.json 的 limitAimAngle 默认 false：不限制角度，直接按准星实际方向发射；
+        /// 为 true 时才把方向收进玩家面向一侧的扇形，仰角/俯角绝对值不超过 aimMaxAngle，
         /// 超出时取边界角度（水平方向朝准星那一侧，抬高或压低到上限）。
         /// 没有相机/枪口或两者重合时返回 false，调用方退回平射。
         /// </summary>
@@ -346,6 +348,13 @@ namespace ZeroWalker.Player
             if (Mathf.Abs(delta.x) < 0.0001f)
             {
                 side = Facing >= 0 ? 1f : -1f;
+            }
+
+            // 开关关闭：不限制角度，准星在哪就朝哪打（包括正上方/正下方）。
+            if (!Tuning.limitAimAngle)
+            {
+                direction = delta.normalized;
+                return true;
             }
 
             // 仰角 = atan2(竖直分量, 横向分量绝对值)，范围 (-90°, 90°)；

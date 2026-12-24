@@ -7,5 +7,6 @@
   "moveDeadzone": 0.01,
   "meleeDamage": 1,
   "meleeRange": 1.4,
+  "limitAimAngle": false,
   "aimMaxAngle": 20
 }
