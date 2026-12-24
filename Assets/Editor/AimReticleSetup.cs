@@ -10,7 +10,7 @@ using ZeroWalker.UI;
 namespace ZeroWalker.EditorTools
 {
     /// <summary>
-    /// 生成瞄准准星 UI（UGUI）：一个白色圆环 + 中心圆点，按住瞄准键时跟着鼠标。
+    /// 生成瞄准准星 UI（UGUI）：一个白色圆环 + 中心圆点，瞄准模式开启时跟着鼠标。
     /// 图是脚本画的白图（纯白 + 透明度），换颜色/换造型只换图，不动代码。
     ///
     /// 组件挂在**画布**上（常驻激活），准星对象本身只切 Image.enabled；
@@ -59,7 +59,7 @@ namespace ZeroWalker.EditorTools
 
             var tuning = ContentLoader.Current.ui;
             Debug.Log("[AimReticleSetup] 完成：准星外圈 " + tuning.aimRingSize + "px、中心点 "
-                + tuning.aimDotSize + "px；按住瞄准键显示，位置取自鼠标。");
+                + tuning.aimDotSize + "px；按瞄准键切换显示，位置取自鼠标。");
         }
 
         /// <summary>取（或建）Overlay 画布；已有任意 Canvas 时复用它，避免出现第二个 HUD。</summary>

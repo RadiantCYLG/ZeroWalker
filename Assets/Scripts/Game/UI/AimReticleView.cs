@@ -6,7 +6,7 @@ using ZeroWalker.Player;
 namespace ZeroWalker.UI
 {
     /// <summary>
-    /// 瞄准准星：按住瞄准键（默认鼠标右键）时，把圆环准星摆到鼠标位置。
+    /// 瞄准准星：瞄准模式开启时（默认按一下鼠标右键切换开/关），把圆环准星摆到鼠标位置。
     ///
     /// 本组件要挂在一个**常驻激活**的对象上（菜单会挂在 HUD 画布上），它控制子对象 <see cref="root"/> 的显隐。
     /// 早期版本把组件挂在准星自身、并用 SetActive(false) 收起来——对象一旦被关掉 Update 就不再执行，
@@ -56,7 +56,7 @@ namespace ZeroWalker.UI
             if (!_resolved) Resolve();
             if (!_resolved) return;
 
-            var aiming = input != null && input.AimHeld;
+            var aiming = input != null && input.AimActive;
             SetVisible(aiming);
             if (!aiming) return;
 

@@ -30,7 +30,7 @@
 | `Assets/Scripts/Game/` | 对象/控制层：MonoBehaviour、状态机、表现。`Player/`、`Combat/`、`Camera/`、`VFX/`、`World/`、`Enemies/`、`UI/` |
 | `Assets/Scripts/Game/Enemies/` | 敌人落地实现：`EnemyAgent` 基类（接刚体/朝向/复活门控）、`MeleeEnemy`、`RangedEnemy`、`EnemyHealth`（实现 `IDamageable`）、`MeleeEnemyView` / `RangedEnemyView`（订阅事件播 Spine 动画、受击闪色与死亡消失）、`EnemyWaveDirector`（开局给部分区域预刷初始敌人，玩家进入其余区域停留刷第一波；每个区域第一波一局只刷一次；第一波清空后隔 1.5 秒在玩家当时所在区域追加一波，最多追加 2 波；追加波刷在玩家周围且保证落在当前相机画面窗口内；经 `ContentLoader.LoadPrefab` 动态加载敌人） |
 | `Assets/Scripts/Game/World/` | 场地规则：`ArenaBounds`（横向取所有背景块的并集、纵向按 `arena.json` 比例，夹玩家） |
-| `Assets/Scripts/Game/UI/` | 屏幕 UI：`AimReticleView`（按住瞄准键时把圆环准星贴到鼠标位置） |
+| `Assets/Scripts/Game/UI/` | 屏幕 UI：`AimReticleView`（按瞄准键切换准星显隐，开启时把圆环准星贴到鼠标位置） |
 | `Assets/Editor/` | 编辑器工具，不打包：`FlatMoveSetup`（平面走位所需的刚体/碰撞体/区域引用）、`EnemySetup`（重建近战与远程 Spine 敌人预制体到 `Assets/Resources/Prefabs/Enemies/`，清掉场景里预摆的敌人并确保 `Enemies` 挂 `EnemyWaveDirector`）、`EnemyTagSetup`（给靶子打 `Enemy` 标签）、`AimReticleSetup`（生成 UGUI 准星与画布） |
 | `Assets/Scripts/*/ZeroWalker.*.asmdef` | 程序集边界。跨层引用必须显式声明 |
 | `Assets/Resources/Content/data/*.json` | **所有可调数值**。改手感只改这里。`assets.json` 是资源 key 登记表（动画名含敌人 `revive`、枪口骨骼、瞄准时转动哪根骨骼、两种敌人预制体相对 `Assets/Resources` 的路径）；`arena.json` 是可行走的纵向范围（相对单块背景图高的比例；横向就是地图宽度，不在这里）；`enemies.json` 是两种敌人的数值；`spawn.json` 是区域划分与波次刷怪规则（区域数、开局就存在敌人的区域下标列表、进入区域后的停留时间、清空一波后追加下一波的间隔、每个区域第一波之后最多追加几波、每波近战/远程数量范围、随机落点的边距/间距/玩家安全半径、追加波距玩家最大半径与距画面边缘的缩进）；`ui.json` 是屏幕 UI 尺寸（准星外圈与中心点直径）；`input.json` 是键位（运行时覆盖 Input Actions 的绑定）；`animation.json` 里 `moveTimeScale` 是玩家移动动画倍率、`meleeMoveTimeScale` 是近战敌人移动（Run）动画倍率、`rangedVerticalAimAngle` 是远程敌人攻击动画判定为上方/下方的扇形半角 |
@@ -98,7 +98,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-conventions
 
 Unity 侧（脚本跑不了的）：
 
-- **什么算过**——Unity 编辑器重新编译后 Console 没有红色 error；必要时先跑一次菜单 `ZeroWalker/应用平面走位配置（W/S + 活动范围）`；进入 Play，A/D 左右、W/S 纵深八向走位且**走不出活动范围**（不会被柱子/靶子挡住、不会掉出画面）、**贴住上下边界时角色不抖动**、左 Shift 或**空格**冲刺（0.7 秒冷却，只走水平）、F 近战（挥到敌人身上会掉血）、按住左键连射（**不按右键时朝面朝方向平射**）、**按住右键出现白色圆环准星并跟着鼠标，此时子弹朝准星方向飞（默认 `player.json` 的 `limitAimAngle = false`，不限制角度，准星移到头顶/脚下也能朝正上/正下打；把 `limitAimAngle` 改成 `true` 后仰/俯角才被夹在 `aimMaxAngle` 内，准星超出时贴着上限打），并且射击时枪管跟着准星抬/压（枪口随腕关节转，子弹从枪管尖端出）**，靶子 3 发打掉并在 2 秒后复活。
+- **什么算过**——Unity 编辑器重新编译后 Console 没有红色 error；必要时先跑一次菜单 `ZeroWalker/应用平面走位配置（W/S + 活动范围）`；进入 Play，A/D 左右、W/S 纵深八向走位且**走不出活动范围**（不会被柱子/靶子挡住、不会掉出画面）、**贴住上下边界时角色不抖动**、左 Shift 或**空格**冲刺（0.7 秒冷却，只走水平）、F 近战（挥到敌人身上会掉血）、按住左键连射（**瞄准关闭时朝面朝方向平射**）、**按一次鼠标右键开启瞄准：出现白色圆环准星并跟着鼠标，再按一次关闭准星并恢复平射；瞄准开启时子弹朝准星方向飞（默认 `player.json` 的 `limitAimAngle = false`，不限制角度，准星移到头顶/脚下也能朝正上/正下打；把 `limitAimAngle` 改成 `true` 后仰/俯角才被夹在 `aimMaxAngle` 内，准星超出时贴着上限打），并且射击时枪管跟着准星抬/压（枪口随腕关节转，子弹从枪管尖端出）**，靶子 3 发打掉并在 2 秒后复活。
 - **敌人验收（动态刷怪）**——跑一次菜单 `ZeroWalker/生成敌人`（近战用 ClanMelee、远程用 ClanRanged 的 Spine 素材；重建两种预制体到 `Assets/Resources/Prefabs/Enemies/`，清掉场景 `Enemies` 下旧的手摆实例并确保 `Enemies` 挂了 `EnemyWaveDirector`；给玩家打上 `Player` 标签）。Play 前 `Enemies` 下没有敌人子物体；进入 Play 后：
   - **刷怪规则**：整张地图横向等分成 4 个区域（可改 `spawn.json` 的 `regionCount` 反着验）；开局时第 2、4 区各有一波初始敌人，第 1、3 区空着（由 `spawn.json` 的 `initialEnemyRegions` 默认 `[1, 3]` 控制，可改它反着验）。玩家在第 1、3 区连续停留不足 0.6 秒就离开，不刷；连续停留 ≥0.6 秒后，该区域内随机位置刷出一波 **2~3 名近战 + 1~2 名远程**（数量在范围内随机），落点都在该区域内且尽量避开玩家、彼此不重叠。**每个区域的第一波一局只刷一次**：刷过的区域（包括开局就有敌人的第 2、4 区）离开再返回不会重刷，第 1、3 区刷过后也同理。
   - **清空后的追加波次**：每个区域的第一波（初始或进入触发）被全部消灭后，隔 1.5 秒（`spawn.json` 的 `nextWaveDelay`）在**玩家当时所在区域**、**当前相机画面窗口内**（四周按 `viewportPaddingX/Y` 默认 0.8/1.0 缩进）、**离玩家不超过 `followUpSpawnRadius`（默认 5）**的随机位置再刷一波（数量与 `Revive` 规则同第一波，落点不能越出画面、玩家无需移动就能看到敌人）；这一波被全部消灭后再隔 1.5 秒按同样限制刷下一波，每个区域的第一波最多追加 2 波（`followUpWaveCount`），追加的最后一波清空后停止；多个波次先后清空各排各的倒计时，互不覆盖。第一波仍按整块区域随机，不受画面/半径限制。
@@ -109,7 +109,7 @@ Unity 侧（脚本跑不了的）：
 - **怎么反着验活动范围**——把 `arena.json` 的 `maxY` 从 `0.6` 改成 `0.35`，Play 里往上走会提前停住；改回。
 - **怎么反着验瞄准角度开关**——把 `player.json` 的 `limitAimAngle` 改成 `true`，Play 里把准星推到头顶，子弹只贴着 `aimMaxAngle` 射出；改回 `false` 后准星在正上方/正下方也能直着打。
 - **怎么反着验事件解耦**——临时注释掉 `MuzzlePoint.cs:66` 那行 `_controller.Fired += HandleFired;`，Play 里开枪不再有火光（子弹照常出），说明火光确实走事件而不是直接调用；还原。
-- **怎么反着验输入表**——把 `input.json` 的 `attack` 从 `"leftButton"` 改成 `"rightButton"`，Play 里左键不再连射、右键才连射（准星也还在），说明键位确实是表在覆盖 Input Actions 的绑定；改回。
+- **怎么反着验输入表**——把 `input.json` 的 `attack` 从 `"leftButton"` 改成 `"rightButton"`，Play 里左键不再连射、按住右键才连射（右键按下的同时也会切换准星显隐），说明键位确实是表在覆盖 Input Actions 的绑定；改回。
 - **最近一次通过（2026-11-13）**——用户实测：`moveSpeed` 改 50 后角色明显变快，确证 `Resources.Load` 在运行时可用（不是只在编辑器里对）；已改回 5，`verify-content.ps1` 仍 PASS。
 - **最近一次反着验事件解耦（2026-11-14）**——用户注释掉 `MuzzlePoint.cs:66` 的 `_controller.Fired += HandleFired;`，Play 里开枪没有火光、子弹照常出；已还原，订阅行与 HEAD 一致。
 

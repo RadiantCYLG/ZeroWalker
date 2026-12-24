@@ -37,7 +37,7 @@ namespace ZeroWalker.Player
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // 诊断用：只在鼠标键状态切换时打一行，确认「按的是哪个键、被读成了什么」
         private bool _loggedAttackHeld;
-        private bool _loggedAimHeld;
+        private bool _loggedAimActive;
 #endif
         private bool _attackHeld;
         private bool _dashHeld;
@@ -67,8 +67,8 @@ namespace ZeroWalker.Player
         /// <summary>近战键（F）是否在本帧被按下（边沿触发）。</summary>
         public bool MeleePressed { get; private set; }
 
-        /// <summary>瞄准键是否按住（按住时显示准星、射击朝准星）。</summary>
-        public bool AimHeld { get; private set; }
+        /// <summary>瞄准模式是否开启（按一下瞄准键切换：开启时显示准星、射击朝准星；再按一下关闭）。</summary>
+        public bool AimActive { get; private set; }
 
         /// <summary>准星所在的屏幕坐标（像素），瞄准时每帧更新。</summary>
         public Vector2 AimScreenPosition { get; private set; }
@@ -143,8 +143,8 @@ namespace ZeroWalker.Player
                 _meleeHeld = overrideMeleeHeld;
                 MeleePressed = _meleeHeld && !previousMeleeHeld;
 
-                // 调试覆盖不模拟鼠标瞄准，准星停在屏幕中心
-                AimHeld = false;
+                // 调试覆盖不模拟鼠标瞄准：关闭瞄准模式，准星位置取屏幕中心
+                AimActive = false;
                 AimScreenPosition = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
                 return;
             }
@@ -157,7 +157,7 @@ namespace ZeroWalker.Player
                 AttackPressed = false;
                 DashPressed = false;
                 MeleePressed = false;
-                AimHeld = false;
+                AimActive = false;
                 return;
             }
 
@@ -169,9 +169,14 @@ namespace ZeroWalker.Player
             AttackPressed = _controls.Attack.WasPressedThisFrame();
             DashPressed = _controls.Dash.WasPressedThisFrame();
             MeleePressed = _controls.Melee.WasPressedThisFrame();
-            AimHeld = _controls.Aim.IsPressed();
 
-            if (AimHeld || Mouse.current != null)
+            // 瞄准是开关而不是按住：每按一下瞄准键切换一次开/关
+            if (_controls.Aim.WasPressedThisFrame())
+            {
+                AimActive = !AimActive;
+            }
+
+            if (AimActive || Mouse.current != null)
             {
                 AimScreenPosition = _controls.Pointer.ReadValue<Vector2>();
             }
@@ -181,12 +186,12 @@ namespace ZeroWalker.Player
             _meleeHeld = MeleePressed;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            if (AttackHeld != _loggedAttackHeld || AimHeld != _loggedAimHeld)
+            if (AttackHeld != _loggedAttackHeld || AimActive != _loggedAimActive)
             {
                 _loggedAttackHeld = AttackHeld;
-                _loggedAimHeld = AimHeld;
+                _loggedAimActive = AimActive;
                 var mouse = Mouse.current;
-                Debug.Log("[Input] attack=" + AttackHeld + " aim=" + AimHeld
+                Debug.Log("[Input] attack=" + AttackHeld + " aim=" + AimActive
                     + " left=" + (mouse != null && mouse.leftButton.isPressed)
                     + " right=" + (mouse != null && mouse.rightButton.isPressed)
                     + " middle=" + (mouse != null && mouse.middleButton.isPressed));

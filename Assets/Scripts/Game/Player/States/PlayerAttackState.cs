@@ -64,7 +64,7 @@ namespace ZeroWalker.Player.States
             else
             {
                 var aim = Player.AimDirection;
-                if (inputs.AimHeld) Player.FaceTo(aim.x);
+                if (inputs.AimActive) Player.FaceTo(aim.x);
                 Player.Muzzle.SetAim(aim);
             }
 
