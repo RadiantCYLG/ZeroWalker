@@ -253,13 +253,15 @@ if ($content.ContainsKey('enemies.json')) {
         Fail 'enemies.melee.hitRadius 不能小于 attackRange'
     }
 
-    $rangedFields = @('maxHealth', 'detectRadius', 'aimTime', 'fireCooldown', 'bulletSpeed')
+    $rangedFields = @('maxHealth', 'detectRadius', 'aimTime', 'fireCooldown', 'shotsPerAttack', 'shotInterval', 'bulletSpeed')
     Check-FieldSet 'enemies.ranged' $e.ranged $rangedFields
     $r = $e.ranged
     Check-Range 'enemies.ranged.maxHealth' $r.maxHealth 1 1000
     Check-Range 'enemies.ranged.detectRadius' $r.detectRadius 0.1 50
     Check-Range 'enemies.ranged.aimTime' $r.aimTime 0 5
     Check-Range 'enemies.ranged.fireCooldown' $r.fireCooldown 0 10
+    Check-Range 'enemies.ranged.shotsPerAttack' $r.shotsPerAttack 1 20
+    Check-Range 'enemies.ranged.shotInterval' $r.shotInterval 0.01 5
     Check-Range 'enemies.ranged.bulletSpeed' $r.bulletSpeed 0.1 100
 }
 

@@ -11,7 +11,7 @@ namespace ZeroWalker.Core.Ai
         /// <summary>瞄准：站住不动，等前摇结束。</summary>
         Aim,
 
-        /// <summary>开火（只持续一帧）。</summary>
+        /// <summary>开火：按间隔打完本次攻击的所有子弹。</summary>
         Fire,
 
         /// <summary>射击间隔。</summary>
@@ -19,7 +19,7 @@ namespace ZeroWalker.Core.Ai
     }
 
     /// <summary>
-    /// 远程型敌人的大脑：原地不动，玩家进入视野后「瞄准 → 开火 → 冷却」循环。
+    /// 远程型敌人的大脑：原地不动，玩家进入视野后「瞄准 → 连发开火 → 冷却」循环。
     /// 同样是纯 C# 状态机，开火只是把 <see cref="EnemyIntent.Shoot"/> 置真，
     /// 真正生成子弹的是 Game 层，所以「打什么、打多快」都能单独换。
     /// </summary>
@@ -27,6 +27,8 @@ namespace ZeroWalker.Core.Ai
     {
         private readonly RangedEnemyTuning _tuning;
         private float _timer;
+        private float _fireTimer;
+        private int _shotsLeft;
         private int _facing = 1;
 
         /// <summary>当前状态（只读，调试与测试用）。</summary>
@@ -50,7 +52,7 @@ namespace ZeroWalker.Core.Ai
                     Aim(dt, senses, ref intent);
                     break;
                 case RangedEnemyState.Fire:
-                    Fire(senses, ref intent);
+                    Fire(dt, senses, ref intent);
                     break;
                 default:
                     Cooldown(dt, senses, ref intent);
@@ -85,13 +87,39 @@ namespace ZeroWalker.Core.Ai
 
             intent.Facing = senses.DeltaX >= 0f ? 1 : -1;
             _timer -= dt;
-            if (_timer <= 0f) State = RangedEnemyState.Fire;
+            if (_timer <= 0f)
+            {
+                State = RangedEnemyState.Fire;
+                _shotsLeft = _tuning.shotsPerAttack;
+                _fireTimer = 0f;
+            }
         }
 
-        private void Fire(EnemySenses senses, ref EnemyIntent intent)
+        private void Fire(float dt, EnemySenses senses, ref EnemyIntent intent)
         {
             intent.Facing = senses.DeltaX >= 0f ? 1 : -1;
+
+            if (_shotsLeft <= 0)
+            {
+                State = RangedEnemyState.Cooldown;
+                _timer = _tuning.fireCooldown;
+                return;
+            }
+
+            if (_fireTimer > 0f)
+            {
+                _fireTimer -= dt;
+                if (_fireTimer > 0f) return;
+            }
+
             intent.Shoot = true;
+            _shotsLeft--;
+            if (_shotsLeft > 0)
+            {
+                _fireTimer = _tuning.shotInterval;
+                return;
+            }
+
             State = RangedEnemyState.Cooldown;
             _timer = _tuning.fireCooldown;
         }

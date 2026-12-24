@@ -23,6 +23,8 @@
     "detectRadius": 8.0,
     "aimTime": 0.35,
     "fireCooldown": 1.2,
+    "shotsPerAttack": 2,
+    "shotInterval": 0.2,
     "bulletSpeed": 12.0
   }
 }

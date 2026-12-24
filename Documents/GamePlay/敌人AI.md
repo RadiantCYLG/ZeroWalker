@@ -8,7 +8,7 @@
 | 敌人 | 外观 | 行为 | 血量 |
 | --- | --- | --- | --- |
 | 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
-| 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束朝玩家打一发子弹，然后冷却，重复 | 2 |
+| 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发），整轮打完再冷却，重复 | 2 |
 
 两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
 
@@ -33,7 +33,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **落地**（`Assets/Scripts/Game/Enemies/`）：每物理帧采一份 `EnemySenses` 喂给大脑，拿到 `EnemyIntent` 后落实成引擎动作。
 - 这样拆的好处：行为可以脱离 Unity 推演（给一串 senses 就能测状态迁移）；换表现（换成 Spine 动画、换贴图）不用动状态机；调参只动 JSON。
 - **近战表现**（`Assets/Scripts/Game/Enemies/MeleeEnemyView.cs`）：只订阅 `MeleeEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`，不反向改逻辑。动画映射——`Patrol`/`Chase` 播 `Run`（循环，速度倍率取 `animation.json` 的 `meleeMoveTimeScale`，默认 0.6 放慢慢走）；`Windup` 起播 `Attack_1`（不循环，扑击与硬直期间沿用同一段）；攻击播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。动画名登记在 `assets.json` 的 `meleeEnemy.animations`。
-- **远程表现**（`Assets/Scripts/Game/Enemies/RangedEnemyView.cs`）：只订阅 `RangedEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`。动画映射——`Scan`/`Cooldown` 播 `Idle`；`Aim` 按进入该状态时玩家相对敌人的方位起播 `Attack_Shoot_1`（正上/近正上，`shootUp`）、`Attack_Shoot_2`（其余方位，`shootSide`）或 `Attack_Shoot_3`（正下/近正下，`shootDown`）之一一次（三套动作都自带抬枪前摇，覆盖瞄准与开火，播完回 `Idle`）；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。方位判定：玩家相对位置与正上/正下方的夹角不超过 `animation.json` 的 `rangedVerticalAimAngle`（默认 45°）时，按玩家在敌人上方还是下方选上/下，其余选侧面；整个瞄准与开火沿用这一次选定的动画，下次进入 `Aim` 重新判定。动画名登记在 `assets.json` 的 `rangedEnemy.animations`，子弹出膛点取骨架里的 `rangedEnemy.muzzleBone`。`ClanRanged` 美术默认朝左，预制体与菜单生成时用 `SkeletonAnimation.initialFlipX = true` 校正，之后仍由 `EnemyAgent` 的 `visual.localScale.x` 翻面朝向玩家。敌方子弹用圆形白片染红（`bullet.json` 的 `enemyColor`/`enemyScale`），光晕与拖尾按 `effects.json` 的 `enemy*` 参数调淡。
+- **远程表现**（`Assets/Scripts/Game/Enemies/RangedEnemyView.cs`）：只订阅 `RangedEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`。动画映射——`Scan`/`Cooldown` 播 `Idle`；`Aim` 按进入该状态时玩家相对敌人的方位起播 `Attack_Shoot_1`（正上/近正上，`shootUp`）、`Attack_Shoot_2`（其余方位，`shootSide`）或 `Attack_Shoot_3`（正下/近正下，`shootDown`）之一一次（三套动作都自带抬枪前摇，覆盖瞄准与整轮连发，播完回 `Idle`）；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。方位判定：玩家相对位置与正上/正下方的夹角不超过 `animation.json` 的 `rangedVerticalAimAngle`（默认 45°）时，按玩家在敌人上方还是下方选上/下，其余选侧面；整个瞄准与连发沿用这一次选定的动画，下次进入 `Aim` 重新判定。动画名登记在 `assets.json` 的 `rangedEnemy.animations`，子弹出膛点取骨架里的 `rangedEnemy.muzzleBone`。`ClanRanged` 美术默认朝左，预制体与菜单生成时用 `SkeletonAnimation.initialFlipX = true` 校正，之后仍由 `EnemyAgent` 的 `visual.localScale.x` 翻面朝向玩家。敌方子弹用圆形白片染红（`bullet.json` 的 `enemyColor`/`enemyScale`），光晕与拖尾按 `effects.json` 的 `enemy*` 参数调淡。
 
 ## 3. 感知与意图的契约
 
@@ -97,9 +97,9 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 ## 5. 远程敌人：扫描 → 瞄准 → 开火 → 冷却
 
 ```
-   ┌────────┐  看见玩家   ┌──────┐  计时到   ┌──────┐  立即   ┌──────────┐
-   │  Scan  │ ─────────► │ Aim  │ ────────► │ Fire │ ──────► │ Cooldown │
-   └────────┘            └──────┘           └──────┘         └──────────┘
+   ┌────────┐  看见玩家   ┌──────┐  计时到   ┌──────┐  连发打完   ┌──────────┐
+   │  Scan  │ ─────────► │ Aim  │ ────────► │ Fire │ ─────────► │ Cooldown │
+   └────────┘            └──────┘           └──────┘            └──────────┘
         ▲                    │                                   │
         │                    │ 看不见玩家                          │ 冷却结束且看不见
         └────────────────────┴───────────────────────────────────┘
@@ -110,12 +110,12 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | --- | --- | --- |
 | `Scan` | 站住待机；玩家进 `detectRadius` 才转身进瞄准 | `detectRadius` |
 | `Aim` | 站住，持续朝玩家转身；`aimTime` 秒后开火；中途看不见玩家就回扫描 | `aimTime` |
-| `Fire` | 只持续一帧：置 `Shoot`，转冷却 | — |
+| `Fire` | 按 `shotInterval` 间隔依次打出 `shotsPerAttack` 发子弹（每发置一次 `Shoot`）；最后一发后转冷却 | `shotsPerAttack`、`shotInterval` |
 | `Cooldown` | 站住等 `fireCooldown`；结束后还看得见就回瞄准，否则回扫描 | `fireCooldown` |
 
-- 瞄准期间**一直跟着玩家转**，所以玩家横向跑动不会让子弹打偏；纵向（W/S）跑动会让它打偏，因为子弹是朝玩家当时的位置直线飞的。
+- 瞄准期间**一直跟着玩家转**；连发时每一发也都朝开火瞬间玩家所在的位置直线飞，所以玩家横向跑动不会让第一发打偏，但纵向（W/S）跑动或两发之间移动会让后续子弹打偏。
 - 子弹速度 `bulletSpeed` 12，比玩家的 22 慢，留出反应时间。
-- 开火时 `RangedEnemy.Shoot` 直接用骨架里 `Gun_Muzzel` 骨骼的世界坐标作为子弹起点；找不到骨骼时退回敌人根节点位置并报错。`Aim` 阶段已经按玩家方位起播对应的 `Attack_Shoot_*`，所以 `Fire` 那一帧读到的是抬好枪的枪口位置。
+- 每一发开火时 `RangedEnemy.Shoot` 都用骨架里 `Gun_Muzzel` 骨骼的世界坐标作为子弹起点；找不到骨骼时退回敌人根节点位置并报错。`Aim` 阶段已经按玩家方位起播对应的 `Attack_Shoot_*`，整轮连发期间枪口保持抬起，所以每一发读到的都是抬好枪的枪口位置。
 
 ## 6. 数值表（`enemies.json`）
 
@@ -142,7 +142,9 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `ranged.maxHealth` | 2 | 挨几发死 |
 | `ranged.detectRadius` | 8.0 | 开火视野 |
 | `ranged.aimTime` | 0.35 | 瞄准前摇 |
-| `ranged.fireCooldown` | 1.2 | 两发之间 |
+| `ranged.fireCooldown` | 1.2 | 整轮连发打完后的冷却 |
+| `ranged.shotsPerAttack` | 2 | 每次攻击连发的子弹数 |
+| `ranged.shotInterval` | 0.2 | 连发时相邻两颗子弹的间隔（秒） |
 | `ranged.bulletSpeed` | 12.0 | 敌方子弹速度 |
 | `deathDelay` | 0.15 | 死掉到消失的延迟（播闪色的时间） |
 
@@ -161,7 +163,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 用有限状态机，不用行为树 | 每种敌人只有四五个状态、迁移条件都是「距离/计时」，行为树要多写一层组合与黑板，收益为零 |
 | 状态机放 `Core`，不碰引擎 | 与玩家状态机同一条约定：逻辑层可离线推演、可单测；也符合规范里「逻辑层不碰画面表现层代码」 |
 | 用 `EnemySenses`/`EnemyIntent` 传值，而不是让大脑直接拿 `Transform` | 一旦大脑能碰 `Transform`，测试就得先搭场景；传值让「喂一串数据、断言输出」成为可能 |
-| 攻击/开火用「一次性脉冲」 | 状态机不知道执行方是每帧跑还是每物理帧跑，用脉冲能保证一次攻击只结算一次 |
+| 攻击/开火用「一次性脉冲」 | 状态机不知道执行方是每帧跑还是每物理帧跑，用脉冲能保证每次攻击（连发时每一发）只结算一次 |
 | 敌人组件继承 `EnemyAgent` | 刚体设置、朝向翻转、感知采集、死亡停机这些是两种敌人共用的，抽出来只留「挑哪个大脑」的差异 |
 | 敌人用菜单生成 | 骨架连线、碰撞体尺寸、场景摆放一次成型且可复现；手摆漏一个引用就要靠猜。换正式素材时只改 `EnemySetup` 里登记的路径与缩放，重跑即可 |
 

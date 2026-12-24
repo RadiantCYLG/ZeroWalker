@@ -10,7 +10,7 @@ namespace ZeroWalker.Enemies
 {
     /// <summary>
     /// 远程型敌人：固定不动，玩家进入视野后瞄准 → 开火 → 冷却。
-    /// AI 决策全在 <see cref="RangedEnemyBrain"/>（纯 C#），这里只负责把「该开枪了」变成一颗子弹。
+    /// AI 决策全在 <see cref="RangedEnemyBrain"/>（纯 C#），这里只负责每次「该开枪了」生成一颗子弹。
     /// </summary>
     public sealed class RangedEnemy : EnemyAgent
     {

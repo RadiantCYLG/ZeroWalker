@@ -102,8 +102,14 @@ namespace ZeroWalker.Core.Model
         /// <summary>开火前摇（瞄准时间）。</summary>
         public float aimTime = 0.35f;
 
-        /// <summary>两次射击之间的冷却。</summary>
+        /// <summary>一次攻击（整轮连发）结束后的冷却。</summary>
         public float fireCooldown = 1.2f;
+
+        /// <summary>每次攻击连续发射的子弹数。</summary>
+        public int shotsPerAttack = 2;
+
+        /// <summary>一次攻击中相邻两颗子弹的间隔（秒）。</summary>
+        public float shotInterval = 0.2f;
 
         /// <summary>子弹速度（覆盖 bullet.json 的 speed）。</summary>
         public float bulletSpeed = 12f;
@@ -114,6 +120,8 @@ namespace ZeroWalker.Core.Model
             if (detectRadius <= 0f) problems.Add("enemies.ranged.detectRadius 必须大于 0");
             if (aimTime < 0f) problems.Add("enemies.ranged.aimTime 不能为负数");
             if (fireCooldown < 0f) problems.Add("enemies.ranged.fireCooldown 不能为负数");
+            if (shotsPerAttack <= 0) problems.Add("enemies.ranged.shotsPerAttack 必须大于 0");
+            if (shotInterval <= 0f) problems.Add("enemies.ranged.shotInterval 必须大于 0");
             if (bulletSpeed <= 0f) problems.Add("enemies.ranged.bulletSpeed 必须大于 0");
         }
     }

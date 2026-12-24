@@ -149,11 +149,13 @@ enemies.json —— 两种敌人的属性数值
     cooldown               扑击后的硬直/冷却时间（秒）
     separationRadius       与其他敌人保持的最小中心距离（米），进入后按重叠程度被推开
     separationSpeed        敌人互相推开的最大速度（米/秒），叠加在 AI 意图速度上
-  ranged                 远程型敌人：站桩，进入视野后瞄准 → 开火 → 冷却
+  ranged                 远程型敌人：站桩，进入视野后瞄准 → 连发开火 → 冷却
     maxHealth              血量
     detectRadius           发现玩家的半径（米）
     aimTime                开火前瞄准时间（秒）
-    fireCooldown           两次射击之间的冷却时间（秒）
+    fireCooldown           一次攻击（整轮连发）结束后的冷却时间（秒）
+    shotsPerAttack         每次攻击连续发射的子弹数（正整数，默认 2）
+    shotInterval           一次攻击中相邻两颗子弹的发射间隔（秒，必须大于 0）
     bulletSpeed            敌人子弹速度（米/秒，覆盖 bullet.json 的 speed）
 
 --------------------------------------------------------------------
