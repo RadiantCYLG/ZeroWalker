@@ -159,13 +159,17 @@ namespace ZeroWalker.Core.Model
     public sealed class RangedEnemySpineAnimations
     {
         public string idle = "Idle";
-        public string shoot = "Attack_Shoot_1";
+        public string shootUp = "Attack_Shoot_1";
+        public string shootSide = "Attack_Shoot_2";
+        public string shootDown = "Attack_Shoot_3";
         public string die = "Death";
 
         public void Validate(List<string> problems)
         {
             RequireName(problems, "idle", idle);
-            RequireName(problems, "shoot", shoot);
+            RequireName(problems, "shootUp", shootUp);
+            RequireName(problems, "shootSide", shootSide);
+            RequireName(problems, "shootDown", shootDown);
             RequireName(problems, "die", die);
         }
 

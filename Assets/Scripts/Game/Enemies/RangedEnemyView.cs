@@ -23,6 +23,7 @@ namespace ZeroWalker.Enemies
 
         private RangedEnemySpineAnimations _animations;
         private float _defaultMix;
+        private float _rangedVerticalAimAngle;
         private Color _hitColor;
         private float _hitFlashDuration;
         private float _deathDelay;
@@ -49,6 +50,7 @@ namespace ZeroWalker.Enemies
             var content = ContentLoader.Current;
             _animations = content.assets.rangedEnemy.animations;
             _defaultMix = content.animation.defaultMix;
+            _rangedVerticalAimAngle = content.animation.rangedVerticalAimAngle;
             _hitColor = content.enemies.hitColor.ToColor();
             _hitFlashDuration = content.enemies.hitFlashDuration;
             _deathDelay = content.enemies.deathDelay;
@@ -142,8 +144,8 @@ namespace ZeroWalker.Enemies
                     break;
 
                 case RangedEnemyState.Aim:
-                    // 开火动作自带抬枪前摇，从瞄准开始播；Fire 只负责生成子弹，不重播动画
-                    Play(_animations.shoot, false, 1f);
+                    // 开火动作自带抬枪前摇，从瞄准开始播；按进入 Aim 时玩家所在方位选上/平/下三套之一
+                    Play(SelectShootAnimation(), false, 1f);
                     break;
 
                 case RangedEnemyState.Fire:
@@ -158,10 +160,34 @@ namespace ZeroWalker.Enemies
             if (_dead || trackEntry == null || trackEntry.Animation == null || _animations == null)
                 return;
 
-            if (trackEntry.Animation.Name != _animations.shoot)
+            if (!IsShootAnimation(trackEntry.Animation.Name))
                 return;
 
             _returnToIdle = true;
+        }
+
+        private string SelectShootAnimation()
+        {
+            var offset = _enemy != null ? _enemy.AimOffset : Vector2.zero;
+            var angleFromVertical = Mathf.Atan2(Mathf.Abs(offset.x), Mathf.Abs(offset.y)) * Mathf.Rad2Deg;
+
+            if (angleFromVertical > _rangedVerticalAimAngle)
+                return _animations.shootSide;
+
+            if (offset.y > 0f)
+                return _animations.shootUp;
+
+            if (offset.y < 0f)
+                return _animations.shootDown;
+
+            return _animations.shootSide;
+        }
+
+        private bool IsShootAnimation(string animationName)
+        {
+            return animationName == _animations.shootUp
+                || animationName == _animations.shootSide
+                || animationName == _animations.shootDown;
         }
 
         private void HandleDamaged()

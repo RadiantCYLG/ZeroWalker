@@ -27,7 +27,9 @@
     "muzzleBone": "Gun_Muzzel",
     "animations": {
       "idle": "Idle",
-      "shoot": "Attack_Shoot_1",
+      "shootUp": "Attack_Shoot_1",
+      "shootSide": "Attack_Shoot_2",
+      "shootDown": "Attack_Shoot_3",
       "die": "Death"
     }
   }

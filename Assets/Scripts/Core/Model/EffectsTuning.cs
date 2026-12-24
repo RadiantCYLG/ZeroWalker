@@ -216,6 +216,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>近战敌人 Run 动画当 Move 用时的播放速度倍率：1 = 原速，越小走得越慢。只改动画播放，不改位移速度。</summary>
         public float meleeMoveTimeScale = 0.6f;
 
+        /// <summary>远程敌人攻击动画判定为「上/下」的扇形角度：相对正上/正下方多少度以内，默认 45 度。</summary>
+        public float rangedVerticalAimAngle = 45f;
+
         public void Validate(List<string> problems)
         {
             if (defaultMix < 0f)
@@ -231,6 +234,11 @@ namespace ZeroWalker.Core.Model
             if (meleeMoveTimeScale <= 0f)
             {
                 problems.Add("animation.meleeMoveTimeScale 必须大于 0");
+            }
+
+            if (rangedVerticalAimAngle < 0f || rangedVerticalAimAngle > 90f)
+            {
+                problems.Add("animation.rangedVerticalAimAngle 必须在 0–90 之间");
             }
         }
     }

@@ -1,5 +1,6 @@
 {
   "defaultMix": 0.08,
   "moveTimeScale": 1.5,
-  "meleeMoveTimeScale": 0.6
+  "meleeMoveTimeScale": 0.6,
+  "rangedVerticalAimAngle": 45
 }

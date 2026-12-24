@@ -30,6 +30,18 @@ namespace ZeroWalker.Enemies
         /// <summary>当前 AI 状态（只读，供表现层查询）。</summary>
         public RangedEnemyState State => _brain != null ? _brain.State : RangedEnemyState.Scan;
 
+        /// <summary>玩家相对敌人的位置（只读，供表现层按方位选择攻击动画）。</summary>
+        public Vector2 AimOffset
+        {
+            get
+            {
+                if (Player == null)
+                    return Vector2.zero;
+
+                return (Vector2)Player.transform.position - (Vector2)transform.position;
+            }
+        }
+
         protected override void Awake()
         {
             base.Awake();
