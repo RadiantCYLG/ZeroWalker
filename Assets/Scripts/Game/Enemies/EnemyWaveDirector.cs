@@ -13,6 +13,8 @@ namespace ZeroWalker.Enemies
     /// 其余区域在玩家进入并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
     /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
     /// 每个区域一局只刷一次：无论初始敌人还是进区域触发，刷新过的区域再次经过都不会再刷。
+    /// 每个区域的第一波被全部消灭后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
+    /// 每清空一波独立排一个倒计时，追加的最后一波清完后不再继续。
     /// 敌人预制体按 assets.json 登记的路径动态加载。挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
     /// </summary>
     [DisallowMultipleComponent]
@@ -21,6 +23,8 @@ namespace ZeroWalker.Enemies
         private const int MaxPlacementAttempts = 32;
 
         private readonly List<Vector2> _wavePoints = new List<Vector2>();
+        private readonly List<Wave> _waves = new List<Wave>();
+        private readonly List<PendingWave> _pendingWaves = new List<PendingWave>();
 
         private GameObject _meleePrefab;
         private GameObject _rangedPrefab;
@@ -34,6 +38,20 @@ namespace ZeroWalker.Enemies
         private float _dwell;
         private int _waveCount;
         private int _spawnedEnemies;
+
+        private sealed class Wave
+        {
+            public readonly List<EnemyHealth> Enemies = new List<EnemyHealth>();
+            public int Region;
+            public int FollowUpsRemaining;
+        }
+
+        private sealed class PendingWave
+        {
+            public float Remaining;
+            public int FallbackRegion;
+            public int FollowUpsRemaining;
+        }
 
         /// <summary>地图被分成的区域数量（内容表没加载成功时为 0）。</summary>
         public int RegionCount => _regionMinX != null ? _regionMinX.Length : 0;
@@ -49,6 +67,12 @@ namespace ZeroWalker.Enemies
 
         /// <summary>本局已经刷出的敌人数。</summary>
         public int SpawnedEnemies => _spawnedEnemies;
+
+        /// <summary>还没被清空的波次数（含第一波和追加波）。</summary>
+        public int ActiveWaveCount => _waves.Count;
+
+        /// <summary>正在等待间隔倒计时、还没刷出的追加波次数。</summary>
+        public int PendingWaveCount => _pendingWaves.Count;
 
         private void Start()
         {
@@ -100,7 +124,7 @@ namespace ZeroWalker.Enemies
                     continue;
 
                 _regionSpawned[i] = true;
-                SpawnWave(i, content.spawn);
+                SpawnWave(i, content.spawn, content.spawn.followUpWaveCount);
             }
         }
 
@@ -110,6 +134,15 @@ namespace ZeroWalker.Enemies
                 return;
 
             var tuning = ContentLoader.Current.spawn;
+
+            // 先结算已有倒计时，再检查本帧刚清空的波次：新排的倒计时从下一帧开始走
+            UpdateEnterSpawn(tuning);
+            UpdatePendingWaves(tuning);
+            UpdateClearedWaves(tuning);
+        }
+
+        private void UpdateEnterSpawn(SpawnTuning tuning)
+        {
             var region = RegionAt(_player.transform.position.x);
 
             if (region != _currentRegion)
@@ -127,7 +160,67 @@ namespace ZeroWalker.Enemies
                 return;
 
             _regionSpawned[_currentRegion] = true;
-            SpawnWave(_currentRegion, tuning);
+            SpawnWave(_currentRegion, tuning, tuning.followUpWaveCount);
+        }
+
+        private void UpdatePendingWaves(SpawnTuning tuning)
+        {
+            for (var i = _pendingWaves.Count - 1; i >= 0; i--)
+            {
+                var pending = _pendingWaves[i];
+                pending.Remaining -= Time.deltaTime;
+                if (pending.Remaining > 0f)
+                    continue;
+
+                _pendingWaves.RemoveAt(i);
+                SpawnWave(ResolvePlayerRegion(pending.FallbackRegion), tuning, pending.FollowUpsRemaining);
+            }
+        }
+
+        private void UpdateClearedWaves(SpawnTuning tuning)
+        {
+            for (var i = _waves.Count - 1; i >= 0; i--)
+            {
+                var wave = _waves[i];
+                if (!IsCleared(wave))
+                    continue;
+
+                _waves.RemoveAt(i);
+                if (wave.FollowUpsRemaining <= 0)
+                    continue;
+
+                _pendingWaves.Add(new PendingWave
+                {
+                    Remaining = tuning.nextWaveDelay,
+                    FallbackRegion = wave.Region,
+                    FollowUpsRemaining = wave.FollowUpsRemaining - 1
+                });
+            }
+        }
+
+        private static bool IsCleared(Wave wave)
+        {
+            for (var i = 0; i < wave.Enemies.Count; i++)
+            {
+                var enemy = wave.Enemies[i];
+                if (enemy != null && !enemy.IsDead)
+                    return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>追加波刷新时取玩家当前所在区域；玩家不在活动范围内时退回清场波次原来所在的区域。</summary>
+        private int ResolvePlayerRegion(int fallbackRegion)
+        {
+            if (_player != null)
+            {
+                var region = RegionAt(_player.transform.position.x);
+                if (region >= 0)
+                    return region;
+            }
+
+            return fallbackRegion;
         }
 
         /// <summary>把世界 x 映射到区域下标；不在活动范围内时返回 -1。</summary>
@@ -145,22 +238,32 @@ namespace ZeroWalker.Enemies
             return _regionMinX.Length - 1;
         }
 
-        private void SpawnWave(int region, SpawnTuning tuning)
+        private void SpawnWave(int region, SpawnTuning tuning, int followUpsRemaining)
         {
             _wavePoints.Clear();
             _waveCount++;
+
+            var wave = new Wave
+            {
+                Region = region,
+                FollowUpsRemaining = followUpsRemaining
+            };
 
             var meleeCount = Random.Range(tuning.meleeMin, tuning.meleeMax + 1);
             var rangedCount = Random.Range(tuning.rangedMin, tuning.rangedMax + 1);
 
             for (var i = 0; i < meleeCount; i++)
-                SpawnOne(_meleePrefab, region, tuning);
+                SpawnOne(_meleePrefab, region, tuning, wave.Enemies);
 
             for (var i = 0; i < rangedCount; i++)
-                SpawnOne(_rangedPrefab, region, tuning);
+                SpawnOne(_rangedPrefab, region, tuning, wave.Enemies);
+
+            // 一个敌人都没刷出来的波次不算“待清空”，否则会立刻触发下一波倒计时
+            if (wave.Enemies.Count > 0)
+                _waves.Add(wave);
         }
 
-        private void SpawnOne(GameObject prefab, int region, SpawnTuning tuning)
+        private void SpawnOne(GameObject prefab, int region, SpawnTuning tuning, List<EnemyHealth> enemies)
         {
             if (prefab == null)
                 return;
@@ -170,7 +273,10 @@ namespace ZeroWalker.Enemies
 
             _wavePoints.Add(point);
             var position = new Vector3(point.x, point.y, transform.position.z);
-            Instantiate(prefab, position, Quaternion.identity, transform);
+            var instance = Instantiate(prefab, position, Quaternion.identity, transform);
+            var health = instance.GetComponent<EnemyHealth>();
+            if (health != null)
+                enemies.Add(health);
             _spawnedEnemies++;
         }
 

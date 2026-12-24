@@ -2,6 +2,8 @@
   "regionCount": 4,
   "initialEnemyRegions": [1, 3],
   "enterDelay": 0.6,
+  "nextWaveDelay": 1.5,
+  "followUpWaveCount": 2,
   "meleeMin": 2,
   "meleeMax": 3,
   "rangedMin": 1,

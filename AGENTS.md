@@ -28,12 +28,12 @@
 | `Assets/Scripts/Core/Ai/` | 敌人状态机：`MeleeEnemyBrain`（巡逻/追击/前摇/扑击/硬直）、`RangedEnemyBrain`（扫描/瞄准/开火/冷却），只吃 `EnemySenses` 吐 `EnemyIntent` |
 | `Assets/Scripts/Framework/` | 自控底座：内容加载（`ContentLoader` 数值表、`PlayerControlsLoader` 输入动作资产）、存档、LitJson。可引用引擎 |
 | `Assets/Scripts/Game/` | 对象/控制层：MonoBehaviour、状态机、表现。`Player/`、`Combat/`、`Camera/`、`VFX/`、`World/`、`Enemies/`、`UI/` |
-| `Assets/Scripts/Game/Enemies/` | 敌人落地实现：`EnemyAgent` 基类（接刚体/朝向/复活门控）、`MeleeEnemy`、`RangedEnemy`、`EnemyHealth`（实现 `IDamageable`）、`MeleeEnemyView` / `RangedEnemyView`（订阅事件播 Spine 动画、受击闪色与死亡消失）、`EnemyWaveDirector`（开局给部分区域预刷初始敌人，玩家进入其余区域停留刷一波；每个区域一局只刷一次，经 `ContentLoader.LoadPrefab` 动态加载敌人） |
+| `Assets/Scripts/Game/Enemies/` | 敌人落地实现：`EnemyAgent` 基类（接刚体/朝向/复活门控）、`MeleeEnemy`、`RangedEnemy`、`EnemyHealth`（实现 `IDamageable`）、`MeleeEnemyView` / `RangedEnemyView`（订阅事件播 Spine 动画、受击闪色与死亡消失）、`EnemyWaveDirector`（开局给部分区域预刷初始敌人，玩家进入其余区域停留刷第一波；每个区域第一波一局只刷一次；第一波清空后隔 1.5 秒在玩家当时所在区域追加一波，最多追加 2 波；经 `ContentLoader.LoadPrefab` 动态加载敌人） |
 | `Assets/Scripts/Game/World/` | 场地规则：`ArenaBounds`（横向取所有背景块的并集、纵向按 `arena.json` 比例，夹玩家） |
 | `Assets/Scripts/Game/UI/` | 屏幕 UI：`AimReticleView`（按住瞄准键时把圆环准星贴到鼠标位置） |
 | `Assets/Editor/` | 编辑器工具，不打包：`FlatMoveSetup`（平面走位所需的刚体/碰撞体/区域引用）、`EnemySetup`（重建近战与远程 Spine 敌人预制体到 `Assets/Resources/Prefabs/Enemies/`，清掉场景里预摆的敌人并确保 `Enemies` 挂 `EnemyWaveDirector`）、`EnemyTagSetup`（给靶子打 `Enemy` 标签）、`AimReticleSetup`（生成 UGUI 准星与画布） |
 | `Assets/Scripts/*/ZeroWalker.*.asmdef` | 程序集边界。跨层引用必须显式声明 |
-| `Assets/Resources/Content/data/*.json` | **所有可调数值**。改手感只改这里。`assets.json` 是资源 key 登记表（动画名含敌人 `revive`、枪口骨骼、瞄准时转动哪根骨骼、两种敌人预制体相对 `Assets/Resources` 的路径）；`arena.json` 是可行走的纵向范围（相对单块背景图高的比例；横向就是地图宽度，不在这里）；`enemies.json` 是两种敌人的数值；`spawn.json` 是区域划分与波次刷怪规则（区域数、开局就存在敌人的区域下标列表、进入区域后的停留时间、每波近战/远程数量范围、随机落点的边距/间距/玩家安全半径）；`ui.json` 是屏幕 UI 尺寸（准星外圈与中心点直径）；`input.json` 是键位（运行时覆盖 Input Actions 的绑定）；`animation.json` 里 `moveTimeScale` 是玩家移动动画倍率、`meleeMoveTimeScale` 是近战敌人移动（Run）动画倍率、`rangedVerticalAimAngle` 是远程敌人攻击动画判定为上方/下方的扇形半角 |
+| `Assets/Resources/Content/data/*.json` | **所有可调数值**。改手感只改这里。`assets.json` 是资源 key 登记表（动画名含敌人 `revive`、枪口骨骼、瞄准时转动哪根骨骼、两种敌人预制体相对 `Assets/Resources` 的路径）；`arena.json` 是可行走的纵向范围（相对单块背景图高的比例；横向就是地图宽度，不在这里）；`enemies.json` 是两种敌人的数值；`spawn.json` 是区域划分与波次刷怪规则（区域数、开局就存在敌人的区域下标列表、进入区域后的停留时间、清空一波后追加下一波的间隔、每个区域第一波之后最多追加几波、每波近战/远程数量范围、随机落点的边距/间距/玩家安全半径）；`ui.json` 是屏幕 UI 尺寸（准星外圈与中心点直径）；`input.json` 是键位（运行时覆盖 Input Actions 的绑定）；`animation.json` 里 `moveTimeScale` 是玩家移动动画倍率、`meleeMoveTimeScale` 是近战敌人移动（Run）动画倍率、`rangedVerticalAimAngle` 是远程敌人攻击动画判定为上方/下方的扇形半角 |
 | `Assets/Resources/Content/Input/` | 输入动作定义：`PlayerControls.inputactions`（`Move`/`Attack`/`Aim`/`Dash`/`Melee`/`Pointer` 六个动作，Move 是 2D 复合键、Dash 有两条绑定）。具体键位不写在这里，由 `input.json` 覆盖 |
 | `Assets/Resources/Content/i18n/ui.csv` | **所有玩家可见文案**。中英两列 |
 | `Assets/Spine/` | Spine 运行时（第三方，含 `spine-unity` 程序集）。不改 |
@@ -89,7 +89,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-content.ps1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\verify-conventions.ps1
 ```
 
-- `verify-content.ps1`：**跑什么**——按标准 JSON 解析 `Content/data/*.json`（带注释会解析失败），检查字段齐全、无多余字段、数值在合理区间、`spawn.json` 的整数字段与数量上下限关系，核对 `ui.csv` 表头，并确认 `assets.json` 里登记的两个敌人预制体真的存在于 `Assets/Resources/Prefabs/Enemies/`。**什么算过**——每条都是 `PASS`，退出码 0。
+- `verify-content.ps1`：**跑什么**——按标准 JSON 解析 `Content/data/*.json`（带注释会解析失败），检查字段齐全、无多余字段、数值在合理区间、`spawn.json` 的整数字段、数量上下限与追加波次配置，核对 `ui.csv` 表头，并确认 `assets.json` 里登记的两个敌人预制体真的存在于 `Assets/Resources/Prefabs/Enemies/`。**什么算过**——每条都是 `PASS`，退出码 0。
 - `verify-conventions.ps1`：**跑什么**——扫描 `Assets/Scripts`，检查 Core 层没有引用引擎、Game 层没有把数值写回组件字段、资源读取只出现在 `Framework/Content`、全部 `.cs` 是合法 UTF-8。**什么算过**——没有 `FAIL` 行，退出码 0。
 
 > 新增 `.ps1` 必须存成 **UTF-8 with BOM**：Windows PowerShell 5.1 读无 BOM 的 UTF-8 会按 GBK 解码，脚本里的中文直接语法报错。
@@ -100,7 +100,8 @@ Unity 侧（脚本跑不了的）：
 
 - **什么算过**——Unity 编辑器重新编译后 Console 没有红色 error；必要时先跑一次菜单 `ZeroWalker/应用平面走位配置（W/S + 活动范围）`；进入 Play，A/D 左右、W/S 纵深八向走位且**走不出活动范围**（不会被柱子/靶子挡住、不会掉出画面）、**贴住上下边界时角色不抖动**、左 Shift 或**空格**冲刺（0.7 秒冷却，只走水平）、F 近战（挥到敌人身上会掉血）、按住左键连射（**不按右键时朝面朝方向平射**）、**按住右键出现白色圆环准星并跟着鼠标，此时子弹朝准星方向飞（仰角不超过 `aimMaxAngle`，准星移到头顶也只会贴着上限打），并且射击时枪管跟着准星抬/压（枪口随腕关节转，子弹从枪管尖端出）**，靶子 3 发打掉并在 2 秒后复活。
 - **敌人验收（动态刷怪）**——跑一次菜单 `ZeroWalker/生成敌人`（近战用 ClanMelee、远程用 ClanRanged 的 Spine 素材；重建两种预制体到 `Assets/Resources/Prefabs/Enemies/`，清掉场景 `Enemies` 下旧的手摆实例并确保 `Enemies` 挂了 `EnemyWaveDirector`；给玩家打上 `Player` 标签）。Play 前 `Enemies` 下没有敌人子物体；进入 Play 后：
-  - **刷怪规则**：整张地图横向等分成 4 个区域（可改 `spawn.json` 的 `regionCount` 反着验）；开局时第 2、4 区各有一波初始敌人，第 1、3 区空着（由 `spawn.json` 的 `initialEnemyRegions` 默认 `[1, 3]` 控制，可改它反着验）。玩家在第 1、3 区连续停留不足 0.6 秒就离开，不刷；连续停留 ≥0.6 秒后，该区域内随机位置刷出一波 **2~3 名近战 + 1~2 名远程**（数量在范围内随机），落点都在该区域内且尽量避开玩家、彼此不重叠。**每个区域一局只刷一次**：刷过的区域（包括开局就有敌人的第 2、4 区）离开再返回不会重刷，第 1、3 区刷过后也同理。
+  - **刷怪规则**：整张地图横向等分成 4 个区域（可改 `spawn.json` 的 `regionCount` 反着验）；开局时第 2、4 区各有一波初始敌人，第 1、3 区空着（由 `spawn.json` 的 `initialEnemyRegions` 默认 `[1, 3]` 控制，可改它反着验）。玩家在第 1、3 区连续停留不足 0.6 秒就离开，不刷；连续停留 ≥0.6 秒后，该区域内随机位置刷出一波 **2~3 名近战 + 1~2 名远程**（数量在范围内随机），落点都在该区域内且尽量避开玩家、彼此不重叠。**每个区域的第一波一局只刷一次**：刷过的区域（包括开局就有敌人的第 2、4 区）离开再返回不会重刷，第 1、3 区刷过后也同理。
+  - **清空后的追加波次**：每个区域的第一波（初始或进入触发）被全部消灭后，隔 1.5 秒（`spawn.json` 的 `nextWaveDelay`）在**玩家当时所在区域**随机位置再刷一波（数量、落点、`Revive` 规则同第一波）；这一波被全部消灭后再隔 1.5 秒在玩家当时所在区域刷下一波，每个区域的第一波最多追加 2 波（`followUpWaveCount`），追加的最后一波清空后停止；多个波次先后清空各排各的倒计时，互不覆盖。
   - **刷新动画**：每个敌人刚出现时先原地播一次 `Revive`，播完之前不移动/不瞄准/不开火；播完立刻按各自 AI 行动。
   - **既有 AI 验收**：近战敌人（体型略小于玩家）播放 Run（放慢）在出生点附近来回巡逻，玩家进入发现半径后沿平面八方向加速追击（上下、斜向都会追），贴身时先停一下再播 Attack_1 并朝玩家方向扑击，多只近战敌人互相推开不重叠；远程敌人（ClanRanged 骨架，约与近战同高）站着不动，待机时播 Idle，发现玩家后转向玩家；进入瞄准时按玩家相对方位起播 Attack_Shoot_1（上方）、Attack_Shoot_2（其余方位）或 Attack_Shoot_3（下方）抬枪，瞄准结束后从枪口骨骼按间隔先后射出 `shotsPerAttack` 发子弹（默认 2 发，红色圆形、带轻微红光），整轮连发打完后进入冷却，子弹能命中玩家（目前只播命中特效）；两种敌人都能被玩家子弹打死，死后消失（近战播 Death、远程播 Death 后再消失）。
   - **Scene 视图**：选中 `Enemies` 时可见各区域边界；选中/查看近战与远程敌人时可见发现/追丢/攻击/命中半径圈与指向玩家的检测射线（红色=在发现半径内，灰色=范围外；需在 Scene 视图打开 Gizmos）。
@@ -134,7 +135,7 @@ Unity 侧（脚本跑不了的）：
 - 近战是身前一个矩形盒子的单次判定：没有多段、没有连击、没有击退。
 - 玩家没有受击/死亡状态。
 - 敌人 AI 是「直线追」：没有寻路、不会绕障、不会跳平台；两种敌人各只有一套参数，还不能按关卡配置不同强度的同类敌人。
-- 区域刷怪是简单规则：地图只按横向等分（`spawn.json` 默认 4 区），开局 `initialEnemyRegions`（默认 `[1, 3]`，即第 2、4 区）各刷一波初始敌人，其余区域（默认第 1、3 区）进入并连续停留 0.6 秒刷一波（2~3 近战 + 1~2 远程）；每个区域一局只刷一次，刷过（含初始）后返回不再刷；没有同时存活上限与清场/重置机制。初始敌人同样先播 `Revive` 再进入 AI。刷出的敌人不限制在本区域内；场景里不再预摆敌人，手动拖到 `Enemies` 下的实例会和动态刷出的混在一起。
+- 区域刷怪是简单规则：地图只按横向等分（`spawn.json` 默认 4 区），开局 `initialEnemyRegions`（默认 `[1, 3]`，即第 2、4 区）各刷一波初始敌人，其余区域（默认第 1、3 区）进入并连续停留 0.6 秒刷一波（2~3 近战 + 1~2 远程）；每个区域的第一波一局只刷一次，刷过（含初始）后返回不再刷；第一波被清空后隔 1.5 秒在玩家当时所在区域追加一波，追加波清空后再追加一波，每个第一波链共追加 2 波；多个波次清空各排各的倒计时，可能叠加；没有同时存活上限，也没有清场/按区域重置机制。初始敌人同样先播 `Revive` 再进入 AI。刷出的敌人不限制在本区域内；场景里不再预摆敌人，手动拖到 `Enemies` 下的实例会和动态刷出的混在一起。
 - 敌人打中玩家只播命中特效（玩家没有血量），近战扑击也没有击退。
 - 敌人已全部接 Spine 动画：近战用 ClanMelee（前摇/扑击/硬直共用 Attack_1，没有单独的扑击与受击动作），远程用 ClanRanged（Idle / Attack_Shoot_1~3 / Death；进入瞄准时按玩家方位三选一，Attack_Shoot_1/2/3 同时承担抬枪与开火后坐，没有单独的受击动作）；两种敌人刷新时都先播一次 Revive 再进入 AI。
 - 瞄准准星依赖鼠标指针（PC 可用）：移动端没有指针，准星会一直停在屏幕中心，等触屏输入一起做。
