@@ -115,7 +115,7 @@ $schema = @{
     'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'aimMaxAngle')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
-    'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
+    'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
@@ -223,6 +223,9 @@ if ($content.ContainsKey('spawn.json')) {
     Check-Range 'spawn.enterDelay' $s.enterDelay 0 10
     Check-Range 'spawn.nextWaveDelay' $s.nextWaveDelay 0 60
     Check-Range 'spawn.followUpWaveCount' $s.followUpWaveCount 0 20
+    Check-Range 'spawn.followUpSpawnRadius' $s.followUpSpawnRadius 0 50
+    Check-Range 'spawn.viewportPaddingX' $s.viewportPaddingX 0 10
+    Check-Range 'spawn.viewportPaddingY' $s.viewportPaddingY 0 10
     Check-Range 'spawn.meleeMin' $s.meleeMin 0 50
     Check-Range 'spawn.meleeMax' $s.meleeMax 0 50
     Check-Range 'spawn.rangedMin' $s.rangedMin 0 50
@@ -254,6 +257,13 @@ if ($content.ContainsKey('spawn.json')) {
     }
     else {
         Fail 'spawn 远程数量范围无效：需要 rangedMin <= rangedMax'
+    }
+
+    if ([double]$s.followUpSpawnRadius -eq 0 -or [double]$s.followUpSpawnRadius -ge [double]$s.playerSafeRadius) {
+        Pass 'spawn 追加波玩家周围半径有效（0 表示不限制，否则不小于 playerSafeRadius）'
+    }
+    else {
+        Fail 'spawn 追加波玩家周围半径无效：需要 followUpSpawnRadius 为 0 或不小于 playerSafeRadius'
     }
 
     $initialRegions = $s.initialEnemyRegions

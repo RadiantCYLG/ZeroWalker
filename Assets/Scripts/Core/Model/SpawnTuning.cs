@@ -6,7 +6,8 @@ namespace ZeroWalker.Core.Model
     /// 区域刷怪规则。对应 Content/data/spawn.json。
     /// 把整张地图横向等分成若干区域：部分区域开局就有敌人，其余区域在玩家进入并连续停留够久后刷一波；
     /// 每个区域一局只刷一次，刷新过的区域再次经过不会重复刷。
-    /// 每个区域的第一波被清空后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波。
+    /// 每个区域的第一波被清空后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
+    /// 追加波刷在玩家周围（距玩家不超过 followUpSpawnRadius）且保证落在相机画面窗口内。
     /// </summary>
     public sealed class SpawnTuning
     {
@@ -29,6 +30,15 @@ namespace ZeroWalker.Core.Model
 
         /// <summary>每个区域的第一波被消灭后，最多再追加多少波（0 表示第一波清完就结束）。</summary>
         public int followUpWaveCount = 2;
+
+        /// <summary>追加波的刷怪点距玩家的最大距离（世界单位，0 表示不限制；第一波不受此限制）。</summary>
+        public float followUpSpawnRadius = 5f;
+
+        /// <summary>追加波的刷怪点离相机画面左右边缘的最小距离（世界单位，0 表示可以贴边）。</summary>
+        public float viewportPaddingX = 0.8f;
+
+        /// <summary>追加波的刷怪点离相机画面上下边缘的最小距离（世界单位，0 表示可以贴边）。</summary>
+        public float viewportPaddingY = 1f;
 
         /// <summary>一波里的近战敌人数量下限。</summary>
         public int meleeMin = 2;
@@ -76,6 +86,11 @@ namespace ZeroWalker.Core.Model
             if (enterDelay < 0f) problems.Add("spawn.enterDelay 不能为负数");
             if (nextWaveDelay < 0f) problems.Add("spawn.nextWaveDelay 不能为负数");
             if (followUpWaveCount < 0) problems.Add("spawn.followUpWaveCount 不能为负数");
+            if (followUpSpawnRadius < 0f) problems.Add("spawn.followUpSpawnRadius 不能为负数");
+            else if (followUpSpawnRadius > 0f && followUpSpawnRadius < playerSafeRadius)
+                problems.Add("spawn.followUpSpawnRadius 为 0 表示不限制；大于 0 时不能小于 playerSafeRadius");
+            if (viewportPaddingX < 0f) problems.Add("spawn.viewportPaddingX 不能为负数");
+            if (viewportPaddingY < 0f) problems.Add("spawn.viewportPaddingY 不能为负数");
             if (meleeMin < 0) problems.Add("spawn.meleeMin 不能为负数");
             if (meleeMax < meleeMin) problems.Add("spawn.meleeMax 不能小于 meleeMin");
             if (rangedMin < 0) problems.Add("spawn.rangedMin 不能为负数");

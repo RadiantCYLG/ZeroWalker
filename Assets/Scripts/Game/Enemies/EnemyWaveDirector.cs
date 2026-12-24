@@ -14,6 +14,7 @@ namespace ZeroWalker.Enemies
     /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
     /// 每个区域一局只刷一次：无论初始敌人还是进区域触发，刷新过的区域再次经过都不会再刷。
     /// 每个区域的第一波被全部消灭后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
+    /// 追加波只落在当前相机画面窗口内、离玩家不超过 followUpSpawnRadius 的当前区域内，保证玩家能看到刷新；
     /// 每清空一波独立排一个倒计时，追加的最后一波清完后不再继续。
     /// 敌人预制体按 assets.json 登记的路径动态加载。挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
     /// </summary>
@@ -124,7 +125,7 @@ namespace ZeroWalker.Enemies
                     continue;
 
                 _regionSpawned[i] = true;
-                SpawnWave(i, content.spawn, content.spawn.followUpWaveCount);
+                SpawnWave(i, content.spawn, content.spawn.followUpWaveCount, aroundPlayer: false);
             }
         }
 
@@ -160,7 +161,7 @@ namespace ZeroWalker.Enemies
                 return;
 
             _regionSpawned[_currentRegion] = true;
-            SpawnWave(_currentRegion, tuning, tuning.followUpWaveCount);
+            SpawnWave(_currentRegion, tuning, tuning.followUpWaveCount, aroundPlayer: false);
         }
 
         private void UpdatePendingWaves(SpawnTuning tuning)
@@ -173,7 +174,7 @@ namespace ZeroWalker.Enemies
                     continue;
 
                 _pendingWaves.RemoveAt(i);
-                SpawnWave(ResolvePlayerRegion(pending.FallbackRegion), tuning, pending.FollowUpsRemaining);
+                SpawnWave(ResolvePlayerRegion(pending.FallbackRegion), tuning, pending.FollowUpsRemaining, aroundPlayer: true);
             }
         }
 
@@ -238,7 +239,7 @@ namespace ZeroWalker.Enemies
             return _regionMinX.Length - 1;
         }
 
-        private void SpawnWave(int region, SpawnTuning tuning, int followUpsRemaining)
+        private void SpawnWave(int region, SpawnTuning tuning, int followUpsRemaining, bool aroundPlayer)
         {
             _wavePoints.Clear();
             _waveCount++;
@@ -249,26 +250,37 @@ namespace ZeroWalker.Enemies
                 FollowUpsRemaining = followUpsRemaining
             };
 
+            // 追加波要保证落在相机画面内：这一帧只算一次画面矩形，整波共用
+            Rect viewRect = default;
+            var restrictToView = aroundPlayer && TryGetVisibleRect(tuning, out viewRect);
+
             var meleeCount = Random.Range(tuning.meleeMin, tuning.meleeMax + 1);
             var rangedCount = Random.Range(tuning.rangedMin, tuning.rangedMax + 1);
 
             for (var i = 0; i < meleeCount; i++)
-                SpawnOne(_meleePrefab, region, tuning, wave.Enemies);
+                SpawnOne(_meleePrefab, region, tuning, wave.Enemies, aroundPlayer, restrictToView, viewRect);
 
             for (var i = 0; i < rangedCount; i++)
-                SpawnOne(_rangedPrefab, region, tuning, wave.Enemies);
+                SpawnOne(_rangedPrefab, region, tuning, wave.Enemies, aroundPlayer, restrictToView, viewRect);
 
             // 一个敌人都没刷出来的波次不算“待清空”，否则会立刻触发下一波倒计时
             if (wave.Enemies.Count > 0)
                 _waves.Add(wave);
         }
 
-        private void SpawnOne(GameObject prefab, int region, SpawnTuning tuning, List<EnemyHealth> enemies)
+        private void SpawnOne(
+            GameObject prefab,
+            int region,
+            SpawnTuning tuning,
+            List<EnemyHealth> enemies,
+            bool aroundPlayer,
+            bool restrictToView,
+            Rect viewRect)
         {
             if (prefab == null)
                 return;
 
-            if (!TryPickPoint(region, tuning, out var point))
+            if (!TryPickPoint(region, tuning, aroundPlayer, restrictToView, viewRect, out var point))
                 return;
 
             _wavePoints.Add(point);
@@ -283,41 +295,55 @@ namespace ZeroWalker.Enemies
         /// <summary>
         /// 在当前区域与活动范围的交集里随机取一个落点：
         /// 先保证离玩家够远，再尽量满足同一波敌人之间的最小间距。
+        /// 追加波（aroundPlayer）还要限制在相机画面窗口内、离玩家不超过 followUpSpawnRadius。
         /// </summary>
-        private bool TryPickPoint(int region, SpawnTuning tuning, out Vector2 point)
+        private bool TryPickPoint(
+            int region,
+            SpawnTuning tuning,
+            bool aroundPlayer,
+            bool restrictToView,
+            Rect viewRect,
+            out Vector2 point)
         {
-            var minX = _regionMinX[region] + tuning.spawnPaddingX;
-            var maxX = _regionMaxX[region] - tuning.spawnPaddingX;
-            var minY = _bounds.min.y + tuning.spawnPaddingY;
-            var maxY = _bounds.max.y - tuning.spawnPaddingY;
+            var rect = PaddedRegionRect(region, tuning);
 
-            if (minX > maxX)
+            if (restrictToView)
             {
-                var centerX = (_regionMinX[region] + _regionMaxX[region]) * 0.5f;
-                minX = centerX;
-                maxX = centerX;
-            }
-
-            if (minY > maxY)
-            {
-                var centerY = _bounds.center.y;
-                minY = centerY;
-                maxY = centerY;
+                var visible = Intersect(rect, viewRect);
+                if (visible.width > 0f && visible.height > 0f)
+                {
+                    rect = visible;
+                }
+                else
+                {
+                    // 边距把可见部分挤没了（极端配置）：优先保证画面限制，去掉边距再和画面求交
+                    var rawRegion = Rect.MinMaxRect(_regionMinX[region], _bounds.min.y, _regionMaxX[region], _bounds.max.y);
+                    visible = Intersect(rawRegion, viewRect);
+                    if (visible.width > 0f && visible.height > 0f)
+                        rect = visible;
+                    // 画面完全没覆盖到玩家区域时，退回区域落点，至少保证还会刷怪
+                }
             }
 
             var playerPosition = (Vector2)_player.transform.position;
             var safeRadiusSqr = tuning.playerSafeRadius * tuning.playerSafeRadius;
+            var maxRadiusSqr = aroundPlayer && tuning.followUpSpawnRadius > 0f
+                ? tuning.followUpSpawnRadius * tuning.followUpSpawnRadius
+                : 0f;
             var spacingSqr = tuning.minSpawnSpacing * tuning.minSpawnSpacing;
 
-            // 所有随机点都不满足时退回区域中心，至少保证数量稳定
-            point = new Vector2((minX + maxX) * 0.5f, (minY + maxY) * 0.5f);
+            // 所有随机点都不满足时退回当前可刷范围的中心，至少保证数量稳定
+            point = rect.center;
             var hasFallback = false;
             var fallback = point;
 
             for (var attempt = 0; attempt < MaxPlacementAttempts; attempt++)
             {
-                var candidate = new Vector2(Random.Range(minX, maxX), Random.Range(minY, maxY));
-                if (safeRadiusSqr > 0f && (candidate - playerPosition).sqrMagnitude < safeRadiusSqr)
+                var candidate = new Vector2(Random.Range(rect.xMin, rect.xMax), Random.Range(rect.yMin, rect.yMax));
+                var distanceSqr = (candidate - playerPosition).sqrMagnitude;
+                if (safeRadiusSqr > 0f && distanceSqr < safeRadiusSqr)
+                    continue;
+                if (maxRadiusSqr > 0f && distanceSqr > maxRadiusSqr)
                     continue;
 
                 if (!hasFallback)
@@ -334,8 +360,121 @@ namespace ZeroWalker.Enemies
             }
 
             if (hasFallback)
+            {
                 point = fallback;
+            }
+            else if (TryFindFallbackInRect(rect, playerPosition, safeRadiusSqr, maxRadiusSqr, out var deterministic))
+            {
+                point = deterministic;
+            }
 
+            return true;
+        }
+
+        /// <summary>区域加上落点边距后的矩形；边距大于区域尺寸时退到区域中心。</summary>
+        private Rect PaddedRegionRect(int region, SpawnTuning tuning)
+        {
+            var minX = _regionMinX[region] + tuning.spawnPaddingX;
+            var maxX = _regionMaxX[region] - tuning.spawnPaddingX;
+            if (minX > maxX)
+            {
+                var centerX = (_regionMinX[region] + _regionMaxX[region]) * 0.5f;
+                minX = centerX;
+                maxX = centerX;
+            }
+
+            var minY = _bounds.min.y + tuning.spawnPaddingY;
+            var maxY = _bounds.max.y - tuning.spawnPaddingY;
+            if (minY > maxY)
+            {
+                var centerY = _bounds.center.y;
+                minY = centerY;
+                maxY = centerY;
+            }
+
+            return Rect.MinMaxRect(minX, minY, maxX, maxY);
+        }
+
+        private static Rect Intersect(Rect a, Rect b)
+        {
+            var minX = Mathf.Max(a.xMin, b.xMin);
+            var maxX = Mathf.Min(a.xMax, b.xMax);
+            var minY = Mathf.Max(a.yMin, b.yMin);
+            var maxY = Mathf.Min(a.yMax, b.yMax);
+            if (minX >= maxX || minY >= maxY)
+                return new Rect(0f, 0f, 0f, 0f);
+
+            return Rect.MinMaxRect(minX, minY, maxX, maxY);
+        }
+
+        /// <summary>没有随机候选满足硬约束时，在可刷范围里按 3×3 网格找一个满足安全距离/最大半径的点。</summary>
+        private static bool TryFindFallbackInRect(
+            Rect rect,
+            Vector2 playerPosition,
+            float safeRadiusSqr,
+            float maxRadiusSqr,
+            out Vector2 point)
+        {
+            for (var yi = 0; yi <= 2; yi++)
+            {
+                for (var xi = 0; xi <= 2; xi++)
+                {
+                    point = new Vector2(
+                        Mathf.Lerp(rect.xMin, rect.xMax, xi * 0.5f),
+                        Mathf.Lerp(rect.yMin, rect.yMax, yi * 0.5f));
+                    var distanceSqr = (point - playerPosition).sqrMagnitude;
+                    if (safeRadiusSqr > 0f && distanceSqr < safeRadiusSqr)
+                        continue;
+                    if (maxRadiusSqr > 0f && distanceSqr > maxRadiusSqr)
+                        continue;
+
+                    return true;
+                }
+            }
+
+            point = rect.center;
+            return false;
+        }
+
+        /// <summary>取当前相机可见的世界矩形（左右上下各缩 viewportPaddingX/Y）；找不到可用相机时返回 false。</summary>
+        private bool TryGetVisibleRect(SpawnTuning tuning, out Rect rect)
+        {
+            rect = default;
+            var camera = Camera.main;
+            if (camera == null)
+                camera = FindObjectOfType<Camera>();
+            if (camera == null)
+            {
+                Debug.LogWarning("[EnemyWave] 找不到可用相机，追加波无法限制在画面窗口内，将按玩家周围与区域刷新。");
+                return false;
+            }
+
+            var depth = transform.position.z - camera.transform.position.z;
+            var cornerA = camera.ViewportToWorldPoint(new Vector3(0f, 0f, depth));
+            var cornerB = camera.ViewportToWorldPoint(new Vector3(1f, 1f, depth));
+            var rawMinX = Mathf.Min(cornerA.x, cornerB.x);
+            var rawMaxX = Mathf.Max(cornerA.x, cornerB.x);
+            var rawMinY = Mathf.Min(cornerA.y, cornerB.y);
+            var rawMaxY = Mathf.Max(cornerA.y, cornerB.y);
+
+            var minX = rawMinX + tuning.viewportPaddingX;
+            var maxX = rawMaxX - tuning.viewportPaddingX;
+            var minY = rawMinY + tuning.viewportPaddingY;
+            var maxY = rawMaxY - tuning.viewportPaddingY;
+
+            // 边距比画面还大时忽略边距，至少保留完整的可见画面
+            if (minX >= maxX || minY >= maxY)
+            {
+                minX = rawMinX;
+                maxX = rawMaxX;
+                minY = rawMinY;
+                maxY = rawMaxY;
+            }
+
+            if (minX >= maxX || minY >= maxY)
+                return false;
+
+            rect = Rect.MinMaxRect(minX, minY, maxX, maxY);
             return true;
         }
 
