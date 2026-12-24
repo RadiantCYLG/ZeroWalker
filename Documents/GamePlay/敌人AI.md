@@ -17,7 +17,8 @@
 ### 区域刷怪（`EnemyWaveDirector` + `spawn.json`）
 
 - **区域怎么分**：`ArenaBounds.TryGetBounds` 给出整张地图的横向活动范围（所有 `BG` 背景块的并集），`EnemyWaveDirector` 按 `spawn.json` 的 `regionCount`（默认 4）从左到右等分成若干区域。`Enemies` 对象上的导演组件在 Play 时自动找玩家和 `ArenaBounds`。
-- **什么时候刷**：玩家位于某个区域时开始累计停留时间；连续待满 `enterDelay`（默认 **0.6 秒**）就在该区域刷一波。计时中途离开该区域会清零；同一次停留只刷一波，离开后再进入并重新待满 0.6 秒会再刷一波。
+- **哪些区域初始就有敌人**：开局时 `initialEnemyStartRegion`（默认 **1**，0 开始的区域下标）及之后的区域各刷一波初始敌人——默认 4 个区域里第 2~4 区开局就站着敌人，第 1 区空着。初始波次同样走下面的随机落点与 `Revive` 流程；初始区域记为「已刷过」，玩家进去不会再刷。`initialEnemyStartRegion` 等于 `regionCount` 表示开局完全没有敌人，填 `0` 表示所有区域开局都有敌人。
+- **什么时候刷**：初始没有敌人的区域，在玩家位于其中时累计停留时间；连续待满 `enterDelay`（默认 **0.6 秒**）就在该区域刷一波。计时中途离开该区域会清零。**每个区域一局只刷一次**：已经刷过敌人的区域（含开局的初始区域）再次进入或返回时不会刷新，只在没刷过的区域重新计时。
 - **刷什么、刷在哪**：每波先随机 `meleeMin~meleeMax`（默认 2~3）名近战，再随机 `rangedMin~rangedMax`（默认 1~2）名远程。落点在该区域横向范围内均匀随机，纵向在活动范围 `arena.json` 的 `minY~maxY` 内均匀随机；同时尽量避开玩家 `playerSafeRadius`、彼此保持 `minSpawnSpacing`，边缘留 `spawnPaddingX/Y`；找不到满足条件的点时退回本次已抽到的候选点，不会卡住不刷（区域太窄时退到区域中心）。
 - **怎么生成**：逐个 `ContentLoader.LoadPrefab(assets.json 的 prefab 路径)` 实例化到 `Enemies` 下，设世界坐标；敌人 `Awake` 会把 `IsReviving` 置为 true，`EnemyAgent.Start` 用 Spine 骨架查出 `assets.json` 登记的 `revive` 动画时长（取不到时按 0 处理并报错），期间 `FixedUpdate` 不跑大脑、视图在 `Start` 播 `Revive`；时长到后 `OnReviveFinished` 广播一次 `StateChanged`，大脑从初始状态（近战 `Patrol`、远程 `Scan`）开始跑，视图切回对应动画。死亡后销毁由既有视图逻辑负责，不会复活。
 - **Scene 视图辅助**：选中 `Enemies` 时 Gizmos 画出各区域边界（Gizmos 开关打开才可见）。
@@ -163,6 +164,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 字段 | 默认 | 说明 |
 | --- | --- | --- |
 | `regionCount` | 4 | 整张地图横向等分成的区域数（整数） |
+| `initialEnemyStartRegion` | 1 | 开局就存在敌人的起始区域下标（0 开始，含该区域；等于 `regionCount` 表示没有初始敌人） |
 | `enterDelay` | 0.6 | 进入区域后连续停留多久开始刷一波（秒） |
 | `meleeMin` / `meleeMax` | 2 / 3 | 每波近战数量下限/上限 |
 | `rangedMin` / `rangedMax` | 1 / 2 | 每波远程数量下限/上限 |
@@ -193,7 +195,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 敌人用菜单生成 | 骨架连线、碰撞体尺寸、场景摆放一次成型且可复现；手摆漏一个引用就要靠猜。换正式素材时只改 `EnemySetup` 里登记的路径与缩放，重跑即可。现在菜单重建的是 `Assets/Resources/Prefabs/Enemies/` 下的预制体，场景里只保留 `Enemies` 容器和 `EnemyWaveDirector` |
 | 刷怪放 `Game/Enemies/EnemyWaveDirector`，预制体走 `ContentLoader.LoadPrefab` | 区域计时、随机落点、波次数量都是引擎侧的对象编排，不塞进 `Core/Ai`（大脑仍只管单个敌人的意图）；预制体路径登记在 `assets.json`，通过唯一的资源入口 `Resources.Load` 加载，符合「资源读取只出现在 `Framework/Content`」的约定，也避免把资源 key 写死在组件上 |
 | 复活门控放 `EnemyAgent`，不进状态机 | 大脑只处理「感知→意图」，没有「还没出生/正在复活」的概念；在落地层用 `IsReviving` 倒计时挡住 `FixedUpdate`，播完再让大脑从初始状态跑，两种敌人状态机零改动。`Revive` 时长直接查 Spine 骨架，不新增一份「复活时长」数值，改动画即改时长 |
-| 每波刷完不回收、离开不重置 | 本轮需求只规定「进入区域停留 ≥0.6 秒刷一波」；敌人保留在场景中继续各自 AI，玩家离开再进会再刷一波。是否限制同时存活数量、按区域清场或只刷一次，留到后续玩法定稿，不提前加规则 |
+| 每个区域一局只刷一次，部分区域开局就有敌人 | 用户补充规则：玩家经过且刷新过敌人的区域再次返回时不再刷新；除第一个区域外，其余区域开局就存在敌人。用 `initialEnemyStartRegion`（默认 1）控制从哪个区域起预刷初始波次，刷过的区域在 `EnemyWaveDirector` 里记为已消耗；初始波次与进区域触发的波次共用同一套数量、落点和 `Revive` 流程，不额外维护「初始敌人」特殊路径 |
 
 ## 9. 怎么加第三种敌人
 
@@ -211,5 +213,5 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程已接 ClanRanged 的 Spine 动画（Idle / Attack_Shoot_1~3 / Death），进入瞄准时按玩家方位在 Attack_Shoot_1/2/3 中三选一，它们同时承担抬枪前摇与开火后坐，没有单独的受击动作；朝向翻转仍靠 `visual.localScale.x` 镜像，ClanRanged 默认朝左由 `initialFlipX = true` 校正。
 - **近战受击/移动没有额外动作**：没有受击硬直动画、没有转身/停步动画；待机只回 Idle。
 - **远程不会走位**：站着不动，玩家绕到背后也只是转身继续打。
-- **区域刷怪是简单规则**：地图只按横向等分（默认 4 区），刷出后敌人不限定在本区域活动，会按各自 AI 直线追击；离开再进入会重复刷，没有同时存活上限、也没有清场/一次性波次机制。场景里不预摆敌人，若在编辑器里手动往 `Enemies` 下拖敌人，Play 时会和动态刷出的混在一起（验收请用菜单重建场景）。
+- **区域刷怪是简单规则**：地图只按横向等分（默认 4 区），刷出后敌人不限定在本区域活动，会按各自 AI 直线追击；每个区域一局只刷一次，默认第 2~4 区开局就有初始敌人；没有同时存活上限、也没有清场/按区域重置机制。场景里不预摆敌人，若在编辑器里手动往 `Enemies` 下拖敌人，Play 时会和动态刷出的混在一起（验收请用菜单重建场景）。
 - **复活只是等待**：`Revive` 播完前敌人不移动、不瞄准、不攻击，但已经可以被玩家打（刚体与碰撞体是启用的）；死亡后不会再次复活。

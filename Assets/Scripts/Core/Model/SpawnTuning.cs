@@ -4,12 +4,20 @@ namespace ZeroWalker.Core.Model
 {
     /// <summary>
     /// 区域刷怪规则。对应 Content/data/spawn.json。
-    /// 把整张地图横向等分成若干区域，玩家进入某个区域并连续停留够久后刷一波敌人。
+    /// 把整张地图横向等分成若干区域：部分区域开局就有敌人，其余区域在玩家进入并连续停留够久后刷一波；
+    /// 每个区域一局只刷一次，刷新过的区域再次经过不会重复刷。
     /// </summary>
     public sealed class SpawnTuning
     {
         /// <summary>整张地图横向等分成多少个区域（至少 1 个）。</summary>
         public int regionCount = 4;
+
+        /// <summary>
+        /// 从哪个区域开始开局就存在敌人（0 开始的区域下标，从左到右）。
+        /// 默认 1：第一个区域空着，第二个及之后的区域开局各刷一波初始敌人；
+        /// 等于 regionCount 表示开局没有初始敌人。
+        /// </summary>
+        public int initialEnemyStartRegion = 1;
 
         /// <summary>进入一个区域后需要连续停留多久才触发一波（秒）。</summary>
         public float enterDelay = 0.6f;
@@ -41,6 +49,8 @@ namespace ZeroWalker.Core.Model
         public void Validate(List<string> problems)
         {
             if (regionCount < 1) problems.Add("spawn.regionCount 必须至少为 1");
+            if (initialEnemyStartRegion < 0) problems.Add("spawn.initialEnemyStartRegion 不能为负数");
+            if (initialEnemyStartRegion > regionCount) problems.Add("spawn.initialEnemyStartRegion 不能大于 regionCount");
             if (enterDelay < 0f) problems.Add("spawn.enterDelay 不能为负数");
             if (meleeMin < 0) problems.Add("spawn.meleeMin 不能为负数");
             if (meleeMax < meleeMin) problems.Add("spawn.meleeMax 不能小于 meleeMin");

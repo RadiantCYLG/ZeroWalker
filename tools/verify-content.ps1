@@ -115,7 +115,7 @@ $schema = @{
     'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'meleeHitDelay', 'aimMaxAngle')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
-    'spawn.json'     = @('regionCount', 'enterDelay', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
+    'spawn.json'     = @('regionCount', 'initialEnemyStartRegion', 'enterDelay', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
@@ -221,6 +221,7 @@ if ($content.ContainsKey('arena.json')) {
 if ($content.ContainsKey('spawn.json')) {
     $s = $content['spawn.json']
     Check-Range 'spawn.regionCount' $s.regionCount 1 100
+    Check-Range 'spawn.initialEnemyStartRegion' $s.initialEnemyStartRegion 0 100
     Check-Range 'spawn.enterDelay' $s.enterDelay 0 10
     Check-Range 'spawn.meleeMin' $s.meleeMin 0 50
     Check-Range 'spawn.meleeMax' $s.meleeMax 0 50
@@ -231,7 +232,7 @@ if ($content.ContainsKey('spawn.json')) {
     Check-Range 'spawn.minSpawnSpacing' $s.minSpawnSpacing 0 10
     Check-Range 'spawn.playerSafeRadius' $s.playerSafeRadius 0 10
 
-    foreach ($intField in @('regionCount', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax')) {
+    foreach ($intField in @('regionCount', 'initialEnemyStartRegion', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax')) {
         $number = ToNumber $s.$intField
         if ($null -ne $number -and $number -ne [Math]::Floor($number)) {
             Fail ('spawn.' + $intField + ' 必须是整数，实际：' + $number)
@@ -253,6 +254,13 @@ if ($content.ContainsKey('spawn.json')) {
     }
     else {
         Fail 'spawn 远程数量范围无效：需要 rangedMin <= rangedMax'
+    }
+
+    if ([double]$s.initialEnemyStartRegion -le [double]$s.regionCount) {
+        Pass 'spawn 初始敌人起始区域有效（initialEnemyStartRegion <= regionCount）'
+    }
+    else {
+        Fail 'spawn 初始敌人起始区域无效：需要 initialEnemyStartRegion <= regionCount'
     }
 }
 

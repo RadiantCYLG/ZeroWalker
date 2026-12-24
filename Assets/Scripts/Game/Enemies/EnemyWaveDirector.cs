@@ -9,10 +9,11 @@ namespace ZeroWalker.Enemies
 {
     /// <summary>
     /// 区域刷怪导演：把整张地图横向等分为 spawn.json 配置的若干区域。
-    /// 玩家进入一个区域并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
-    /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）；同一次停留只刷一波，
-    /// 离开再进入会重新计时并再刷一波。敌人预制体按 assets.json 登记的路径动态加载。
-    /// 挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
+    /// 开局时从 initialEnemyStartRegion 起（含）到最后一个区域各刷一波初始敌人；
+    /// 其余区域在玩家进入并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
+    /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
+    /// 每个区域一局只刷一次：无论初始敌人还是进区域触发，刷新过的区域再次经过都不会再刷。
+    /// 敌人预制体按 assets.json 登记的路径动态加载。挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EnemyWaveDirector : MonoBehaviour
@@ -25,12 +26,12 @@ namespace ZeroWalker.Enemies
         private GameObject _rangedPrefab;
         private float[] _regionMinX;
         private float[] _regionMaxX;
+        private bool[] _regionSpawned;
         private Bounds _bounds;
         private PlayerController _player;
         private bool _ready;
         private int _currentRegion = -1;
         private float _dwell;
-        private bool _waveSpawnedThisVisit;
         private int _waveCount;
         private int _spawnedEnemies;
 
@@ -43,7 +44,7 @@ namespace ZeroWalker.Enemies
         /// <summary>当前这次进入已经连续停留的时间（秒）。</summary>
         public float DwellTime => _dwell;
 
-        /// <summary>本局已经刷出的波次数。</summary>
+        /// <summary>本局已经刷出的波次数（含开局各区域的初始波次）。</summary>
         public int WaveCount => _waveCount;
 
         /// <summary>本局已经刷出的敌人数。</summary>
@@ -72,6 +73,7 @@ namespace ZeroWalker.Enemies
             var count = Mathf.Max(1, content.spawn.regionCount);
             _regionMinX = new float[count];
             _regionMaxX = new float[count];
+            _regionSpawned = new bool[count];
 
             var width = _bounds.size.x / count;
             for (var i = 0; i < count; i++)
@@ -90,6 +92,13 @@ namespace ZeroWalker.Enemies
             }
 
             _ready = true;
+
+            var initialStart = Mathf.Clamp(content.spawn.initialEnemyStartRegion, 0, count);
+            for (var i = initialStart; i < count; i++)
+            {
+                _regionSpawned[i] = true;
+                SpawnWave(i, content.spawn);
+            }
         }
 
         private void Update()
@@ -104,19 +113,18 @@ namespace ZeroWalker.Enemies
             {
                 _currentRegion = region;
                 _dwell = 0f;
-                _waveSpawnedThisVisit = false;
                 return;
             }
 
-            if (_currentRegion < 0 || _waveSpawnedThisVisit)
+            if (_currentRegion < 0 || _regionSpawned[_currentRegion])
                 return;
 
             _dwell += Time.deltaTime;
             if (_dwell < tuning.enterDelay)
                 return;
 
-            _waveSpawnedThisVisit = true;
-            SpawnWave(tuning);
+            _regionSpawned[_currentRegion] = true;
+            SpawnWave(_currentRegion, tuning);
         }
 
         /// <summary>把世界 x 映射到区域下标；不在活动范围内时返回 -1。</summary>
@@ -134,7 +142,7 @@ namespace ZeroWalker.Enemies
             return _regionMinX.Length - 1;
         }
 
-        private void SpawnWave(SpawnTuning tuning)
+        private void SpawnWave(int region, SpawnTuning tuning)
         {
             _wavePoints.Clear();
             _waveCount++;
@@ -143,18 +151,18 @@ namespace ZeroWalker.Enemies
             var rangedCount = Random.Range(tuning.rangedMin, tuning.rangedMax + 1);
 
             for (var i = 0; i < meleeCount; i++)
-                SpawnOne(_meleePrefab, tuning);
+                SpawnOne(_meleePrefab, region, tuning);
 
             for (var i = 0; i < rangedCount; i++)
-                SpawnOne(_rangedPrefab, tuning);
+                SpawnOne(_rangedPrefab, region, tuning);
         }
 
-        private void SpawnOne(GameObject prefab, SpawnTuning tuning)
+        private void SpawnOne(GameObject prefab, int region, SpawnTuning tuning)
         {
             if (prefab == null)
                 return;
 
-            if (!TryPickPoint(tuning, out var point))
+            if (!TryPickPoint(region, tuning, out var point))
                 return;
 
             _wavePoints.Add(point);
@@ -167,9 +175,8 @@ namespace ZeroWalker.Enemies
         /// 在当前区域与活动范围的交集里随机取一个落点：
         /// 先保证离玩家够远，再尽量满足同一波敌人之间的最小间距。
         /// </summary>
-        private bool TryPickPoint(SpawnTuning tuning, out Vector2 point)
+        private bool TryPickPoint(int region, SpawnTuning tuning, out Vector2 point)
         {
-            var region = _currentRegion;
             var minX = _regionMinX[region] + tuning.spawnPaddingX;
             var maxX = _regionMaxX[region] - tuning.spawnPaddingX;
             var minY = _bounds.min.y + tuning.spawnPaddingY;
