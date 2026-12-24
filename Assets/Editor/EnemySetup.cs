@@ -10,14 +10,15 @@ using ZeroWalker.VFX;
 namespace ZeroWalker.EditorTools
 {
     /// <summary>
-    /// 生成两种敌人并把它们摆进当前场景：
+    /// 生成两种敌人的预制体到 Resources 目录（运行时才能动态加载）：
     /// 近战型（巡逻 → 追击 → 前摇 → 扑击，用 ClanMelee 的 Spine 素材）与
     /// 远程型（瞄准 → 开火 → 冷却，用 ClanRanged 的 Spine 素材）。
-    /// 重复执行会重建两种预制体并替换场景里的旧实例，但保留它们当前在场景里的位置。
+    /// 同时清理场景里预摆的敌人，并给 Enemies 物体挂上区域刷怪导演 EnemyWaveDirector；
+    /// 敌人只在 Play 时由导演按区域动态刷新。重复执行会重建两种预制体，保留原 GUID。
     /// </summary>
     public static class EnemySetup
     {
-        private const string PrefabFolder = "Assets/Prefabs/Enemies";
+        private const string PrefabFolder = "Assets/Resources/Prefabs/Enemies";
         private const string MeleeSkeletonDataPath = "Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset";
         private const string RangedSkeletonDataPath = "Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset";
         private const string MeleePrefabPath = PrefabFolder + "/MeleeEnemy.prefab";
@@ -39,9 +40,6 @@ namespace ZeroWalker.EditorTools
         // 远程碰撞体贴合缩放后的 ClanRanged 骨架
         private static readonly Vector2 RangedColliderSize = new Vector2(0.85f, 2.1f) * RangedVisualScale;
         private static readonly Vector2 RangedColliderOffset = new Vector2(0f, 1.05f * RangedVisualScale);
-
-        private static readonly Vector2 MeleeSpawn = new Vector2(5.0f, 0.1f);
-        private static readonly Vector2 RangedSpawn = new Vector2(-5.0f, 0.9f);
 
         [MenuItem("ZeroWalker/生成敌人", priority = 30)]
         public static void Generate()
@@ -78,19 +76,13 @@ namespace ZeroWalker.EditorTools
             if (hitEffectPrefab == null)
                 Debug.LogWarning("[EnemySetup] 找不到 " + HitEffectPrefabPath + "，近战扑击不会有命中特效。");
 
-            var meleePrefab = BuildMelee(meleeSkeletonData, hitEffectPrefab);
-            var rangedPrefab = BuildRanged(rangedSkeletonData, bulletPrefab);
+            BuildMelee(meleeSkeletonData, hitEffectPrefab);
+            BuildRanged(rangedSkeletonData, bulletPrefab);
 
             var scene = EditorSceneManager.GetActiveScene();
             var container = EnsureContainer();
-
-            var meleePosition = GetInstancePosition(container.transform, "MeleeEnemy", MeleeSpawn);
-            DestroyChild(container.transform, "MeleeEnemy");
-            var melee = Place(meleePrefab, container.transform, "MeleeEnemy", meleePosition);
-
-            var rangedPosition = GetInstancePosition(container.transform, "RangedEnemy", RangedSpawn);
-            DestroyChild(container.transform, "RangedEnemy");
-            var ranged = Place(rangedPrefab, container.transform, "RangedEnemy", rangedPosition);
+            ClearOldInstances(container.transform);
+            EnsureDirector(container);
 
             // 敌人子弹靠 Player 标签判断该不该命中
             var player = Object.FindObjectOfType<PlayerController>();
@@ -101,11 +93,12 @@ namespace ZeroWalker.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Selection.activeGameObject = melee != null ? melee : ranged;
+            Selection.activeGameObject = container;
 
             Debug.Log("[EnemySetup] 完成：Tag" + (createdTag ? " 已新建" : " 已存在")
-                + "；近战敌人 " + (melee != null ? melee.transform.position.ToString() : "未放置")
-                + "；远程敌人 " + (ranged != null ? ranged.transform.position.ToString() : "未放置")
+                + "；近战预制体 " + MeleePrefabPath
+                + "；远程预制体 " + RangedPrefabPath
+                + "；场景 Enemies 已挂 EnemyWaveDirector（Play 时按区域动态刷新）"
                 + "；玩家标签 = " + (player != null ? player.gameObject.tag : "无"));
         }
 
@@ -194,31 +187,18 @@ namespace ZeroWalker.EditorTools
             return container;
         }
 
-        /// <summary>取已有实例的位置，重跑菜单时把敌人留在原地（用户可能手动挪过）。</summary>
-        private static Vector2 GetInstancePosition(Transform parent, string name, Vector2 fallback)
+        /// <summary>清掉场景里预摆的旧敌人实例（敌人改由运行时按区域动态生成）。</summary>
+        private static void ClearOldInstances(Transform container)
         {
-            var existing = parent.Find(name);
-            if (existing == null)
-                return fallback;
-
-            return existing.position;
+            var oldEnemies = container.GetComponentsInChildren<EnemyAgent>(true);
+            for (var i = 0; i < oldEnemies.Length; i++)
+                Object.DestroyImmediate(oldEnemies[i].gameObject);
         }
 
-        private static void DestroyChild(Transform parent, string name)
+        private static void EnsureDirector(GameObject container)
         {
-            var old = parent.Find(name);
-            if (old != null)
-                Object.DestroyImmediate(old.gameObject);
-        }
-
-        private static GameObject Place(GameObject prefab, Transform parent, string name, Vector2 position)
-        {
-            if (prefab == null) return null;
-
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
-            instance.name = name;
-            instance.transform.position = new Vector3(position.x, position.y, 0f);
-            return instance;
+            if (container.GetComponent<EnemyWaveDirector>() == null)
+                container.AddComponent<EnemyWaveDirector>();
         }
 
         private static void EnsureFolder(string path)

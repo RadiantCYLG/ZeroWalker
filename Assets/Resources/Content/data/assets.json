@@ -16,21 +16,25 @@
     }
   },
   "meleeEnemy": {
+    "prefab": "Prefabs/Enemies/MeleeEnemy",
     "animations": {
       "idle": "Idle",
       "move": "Run",
       "attack": "Attack_1",
-      "die": "Death"
+      "die": "Death",
+      "revive": "Revive"
     }
   },
   "rangedEnemy": {
+    "prefab": "Prefabs/Enemies/RangedEnemy",
     "muzzleBone": "Gun_Muzzel",
     "animations": {
       "idle": "Idle",
       "shootUp": "Attack_Shoot_1",
       "shootSide": "Attack_Shoot_2",
       "shootDown": "Attack_Shoot_3",
-      "die": "Death"
+      "die": "Death",
+      "revive": "Revive"
     }
   }
 }

@@ -16,6 +16,7 @@ ZeroWalker 内容数据说明
   input.json      玩家键位表
   muzzle.json     枪口位置的兜底参数
   player.json     玩家移动、冲刺、近战与瞄准的可调数值
+  spawn.json      区域划分与波次刷怪的规则
   target.json     可被击中的靶子的数值
   ui.json         屏幕 UI 的尺寸参数
 
@@ -56,12 +57,15 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       skill01             技能 1 动画名
       skill02             技能 2（近战挥砍）动画名
   meleeEnemy            近战敌人（ClanMelee 骨架）的 Spine 资源 key
+    prefab              近战敌人预制体相对 Assets/Resources 的路径（不带 .prefab），运行时刷怪从这里加载
     animations          近战敌人用到的动画名
       idle                待机动画名（攻击播完后回到它）
       move                移动动画名（巡逻与追击共用；播放速度由 animation.json 的 meleeMoveTimeScale 控制）
       attack              攻击动画名（从前摇开始播放，覆盖扑击与硬直）
       die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
+      revive              刚刷新时播放的复活动画名；没播完不会执行 AI 移动与攻击
   rangedEnemy           远程敌人（ClanRanged 骨架）的 Spine 资源 key
+    prefab              远程敌人预制体相对 Assets/Resources 的路径（不带 .prefab），运行时刷怪从这里加载
     muzzleBone          枪口骨骼名；子弹从这里出膛，骨架里找不到时退回敌人根节点位置
     animations          远程敌人用到的动画名
       idle                待机动画名（扫描与冷却时使用）
@@ -69,6 +73,7 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       shootSide           其余方位时的开火动画名（瞄准时起播一次，自带抬枪）
       shootDown           玩家在正下方（或靠近正下方）时的开火动画名（瞄准时起播一次，自带抬枪）
       die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
+      revive              刚刷新时播放的复活动画名；没播完不会执行 AI 瞄准与开火
                          方位阈值见 animation.json 的 rangedVerticalAimAngle；开火时子弹从枪口出膛，开火动画播完回待机
 
 --------------------------------------------------------------------
@@ -194,6 +199,24 @@ player.json —— 玩家移动、冲刺、近战与瞄准的可调数值
   meleeRange      近战判定盒长度（米，朝角色正面伸出）
   meleeHitDelay   从按下近战到判定生效的时间（秒）
   aimMaxAngle     瞄准的最大仰角/俯角（度，相对水平方向；须在 0–90 之间）
+
+--------------------------------------------------------------------
+spawn.json —— 区域划分与波次刷怪的规则
+--------------------------------------------------------------------
+作用：把整张地图横向等分成若干区域；玩家进入一个区域并连续停留达到 enterDelay 后，
+      在该区域内随机位置刷一波敌人（近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
+      同一次停留只刷一波；离开该区域再进入会重新计时并再刷一波。
+      敌人预制体路径登记在 assets.json 的 meleeEnemy.prefab / rangedEnemy.prefab。
+  regionCount     整张地图横向等分成多少个区域（整数，至少 1；默认 4）
+  enterDelay      进入区域后需要连续停留多久才刷怪（秒，默认 0.6）
+  meleeMin        每波近战敌人数量下限（整数，0 表示可以没有）
+  meleeMax        每波近战敌人数量上限（整数，必须不小于 meleeMin）
+  rangedMin       每波远程敌人数量下限（整数，0 表示可以没有）
+  rangedMax       每波远程敌人数量上限（整数，必须不小于 rangedMin）
+  spawnPaddingX   刷怪点离所在区域左右边界的最小距离（世界单位，默认 0.5）
+  spawnPaddingY   刷怪点离活动范围上下边界的最小距离（世界单位，默认 0.3）
+  minSpawnSpacing 同一波内两个刷怪点之间的最小距离（世界单位，0 表示不要求）
+  playerSafeRadius 刷怪点离玩家的最小距离（世界单位，0 表示不要求）
 
 --------------------------------------------------------------------
 target.json —— 可被击中的靶子的数值

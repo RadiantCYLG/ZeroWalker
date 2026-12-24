@@ -100,10 +100,18 @@ namespace ZeroWalker.Core.Model
     /// <summary>近战敌人用到的 Spine 动画名（骨架是 ClanMelee）。</summary>
     public sealed class EnemySpineAssets
     {
+        /// <summary>近战敌人预制体相对 Resources 的路径（不带扩展名），运行时用 ContentLoader.LoadPrefab 加载。</summary>
+        public string prefab = "Prefabs/Enemies/MeleeEnemy";
+
         public EnemySpineAnimations animations = new EnemySpineAnimations();
 
         public void Validate(List<string> problems)
         {
+            if (string.IsNullOrEmpty(prefab))
+            {
+                problems.Add("assets.meleeEnemy.prefab 不能为空");
+            }
+
             animations.Validate(problems);
         }
     }
@@ -119,12 +127,16 @@ namespace ZeroWalker.Core.Model
         public string attack = "Attack_1";
         public string die = "Death";
 
+        /// <summary>刚刷新时播放的复活动画。</summary>
+        public string revive = "Revive";
+
         public void Validate(List<string> problems)
         {
             RequireName(problems, "idle", idle);
             RequireName(problems, "move", move);
             RequireName(problems, "attack", attack);
             RequireName(problems, "die", die);
+            RequireName(problems, "revive", revive);
         }
 
         private static void RequireName(List<string> problems, string field, string value)
@@ -139,6 +151,9 @@ namespace ZeroWalker.Core.Model
     /// <summary>远程敌人用到的 Spine 资源 key（骨架是 ClanRanged）。</summary>
     public sealed class RangedEnemySpineAssets
     {
+        /// <summary>远程敌人预制体相对 Resources 的路径（不带扩展名），运行时用 ContentLoader.LoadPrefab 加载。</summary>
+        public string prefab = "Prefabs/Enemies/RangedEnemy";
+
         /// <summary>枪口骨骼名；骨架里找不到就退回敌人根节点位置。</summary>
         public string muzzleBone = "Gun_Muzzel";
 
@@ -146,6 +161,11 @@ namespace ZeroWalker.Core.Model
 
         public void Validate(List<string> problems)
         {
+            if (string.IsNullOrEmpty(prefab))
+            {
+                problems.Add("assets.rangedEnemy.prefab 不能为空");
+            }
+
             if (string.IsNullOrEmpty(muzzleBone))
             {
                 problems.Add("assets.rangedEnemy.muzzleBone 不能为空");
@@ -164,6 +184,9 @@ namespace ZeroWalker.Core.Model
         public string shootDown = "Attack_Shoot_3";
         public string die = "Death";
 
+        /// <summary>刚刷新时播放的复活动画。</summary>
+        public string revive = "Revive";
+
         public void Validate(List<string> problems)
         {
             RequireName(problems, "idle", idle);
@@ -171,6 +194,7 @@ namespace ZeroWalker.Core.Model
             RequireName(problems, "shootSide", shootSide);
             RequireName(problems, "shootDown", shootDown);
             RequireName(problems, "die", die);
+            RequireName(problems, "revive", revive);
         }
 
         private static void RequireName(List<string> problems, string field, string value)

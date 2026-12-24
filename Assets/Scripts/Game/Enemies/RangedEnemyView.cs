@@ -69,7 +69,10 @@ namespace ZeroWalker.Enemies
                     _baseColor = skeleton.GetColor();
             }
 
-            ApplyState(_enemy != null ? _enemy.State : RangedEnemyState.Scan);
+            if (_enemy != null && _enemy.IsReviving)
+                Play(_animations.revive, false, 1f);
+            else
+                ApplyState(_enemy != null ? _enemy.State : RangedEnemyState.Scan);
         }
 
         private void OnEnable()
@@ -126,7 +129,7 @@ namespace ZeroWalker.Enemies
 
         private void HandleStateChanged(RangedEnemyState state)
         {
-            if (_dead)
+            if (_dead || (_enemy != null && _enemy.IsReviving))
                 return;
 
             ApplyState(state);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Spine.Unity;
 using UnityEngine;
 using ZeroWalker.Core.Ai;
 using ZeroWalker.Player;
@@ -21,6 +22,7 @@ namespace ZeroWalker.Enemies
         private Rigidbody2D _body;
         private EnemyHealth _health;
         private PlayerController _player;
+        private float _reviveRemaining;
 
         protected Rigidbody2D Body => _body;
         protected EnemyHealth Health => _health;
@@ -29,10 +31,19 @@ namespace ZeroWalker.Enemies
         /// <summary>场景里所有还活着的敌人（死亡会关闭组件，这里仍保留引用直到销毁）。</summary>
         protected static IReadOnlyList<EnemyAgent> ActiveAgents => Active;
 
+        /// <summary>刚刷新出来的敌人还在播复活动画时返回 true，期间不跑 AI、不移动。</summary>
+        public bool IsReviving { get; private set; }
+
+        /// <summary>子类从内容表取出自己的复活动画名。</summary>
+        protected abstract string ReviveAnimationName { get; }
+
         protected virtual void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
             _health = GetComponent<EnemyHealth>();
+
+            // 先按复活动画处理，Start 里拿到动画时长后再开始倒计时
+            IsReviving = true;
 
             // 平面走位：敌人也不吃重力，位置只由速度决定
             _body.gravityScale = 0f;
@@ -53,6 +64,48 @@ namespace ZeroWalker.Enemies
         protected virtual void Start()
         {
             _player = FindObjectOfType<PlayerController>();
+            _reviveRemaining = ResolveReviveDuration();
+            if (_reviveRemaining <= 0f)
+                IsReviving = false;
+        }
+
+        private void Update()
+        {
+            if (!IsReviving)
+                return;
+
+            _reviveRemaining -= Time.deltaTime;
+            if (_reviveRemaining > 0f)
+                return;
+
+            IsReviving = false;
+            OnReviveFinished();
+        }
+
+        /// <summary>复活等待结束，子类广播一次状态事件让视图从 Revive 切到正常动画。</summary>
+        protected virtual void OnReviveFinished()
+        {
+        }
+
+        /// <summary>从骨架里找复活动画并返回时长；找不到时报错并返回 0（直接进入正常状态）。</summary>
+        private float ResolveReviveDuration()
+        {
+            var animationName = ReviveAnimationName;
+            var skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
+            var data = skeletonAnimation != null && skeletonAnimation.Skeleton != null
+                ? skeletonAnimation.Skeleton.Data
+                : null;
+            var animation = data != null && !string.IsNullOrEmpty(animationName)
+                ? data.FindAnimation(animationName)
+                : null;
+
+            if (animation == null)
+            {
+                Debug.LogError("[Enemy] 找不到复活动画 \"" + animationName + "\"，敌人将直接进入正常状态。", this);
+                return 0f;
+            }
+
+            return animation.Duration;
         }
 
         private void OnEnable()

@@ -30,6 +30,13 @@ namespace ZeroWalker.Enemies
         /// <summary>当前 AI 状态（只读，供表现层查询）。</summary>
         public RangedEnemyState State => _brain != null ? _brain.State : RangedEnemyState.Scan;
 
+        protected override string ReviveAnimationName => ContentLoader.Current.assets.rangedEnemy.animations.revive;
+
+        protected override void OnReviveFinished()
+        {
+            StateChanged?.Invoke(State);
+        }
+
         /// <summary>玩家相对敌人的位置（只读，供表现层按方位选择攻击动画）。</summary>
         public Vector2 AimOffset
         {
@@ -58,7 +65,7 @@ namespace ZeroWalker.Enemies
 
         private void FixedUpdate()
         {
-            if (!TryGetSenses(out var senses))
+            if (IsReviving || _brain == null || !TryGetSenses(out var senses))
                 return;
 
             var previous = _brain.State;

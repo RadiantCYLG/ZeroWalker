@@ -49,6 +49,7 @@ namespace ZeroWalker.Framework.Content
             content.muzzle = Read("muzzle", content.muzzle);
             content.assets = Read("assets", content.assets);
             content.ui = Read("ui", content.ui);
+            content.spawn = Read("spawn", content.spawn);
 
             var problems = content.Validate();
             for (var i = 0; i < problems.Count; i++)
@@ -57,6 +58,27 @@ namespace ZeroWalker.Framework.Content
             }
 
             return content;
+        }
+
+        /// <summary>
+        /// 按 assets.json 里登记的相对 Resources 路径加载预制体。
+        /// 运行时刷怪必须走这里，业务代码不直接 Resources.Load。
+        /// </summary>
+        public static GameObject LoadPrefab(string resourcePath)
+        {
+            if (string.IsNullOrEmpty(resourcePath))
+            {
+                Debug.LogError("[Content] 预制体路径为空");
+                return null;
+            }
+
+            var prefab = Resources.Load<GameObject>(resourcePath);
+            if (prefab == null)
+            {
+                Debug.LogError("[Content] Resources 里找不到预制体：" + resourcePath);
+            }
+
+            return prefab;
         }
 
         private static T Read<T>(string fileName, T fallback) where T : class

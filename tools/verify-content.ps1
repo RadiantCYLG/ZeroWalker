@@ -115,6 +115,7 @@ $schema = @{
     'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'meleeHitDelay', 'aimMaxAngle')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
+    'spawn.json'     = @('regionCount', 'enterDelay', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
@@ -214,6 +215,44 @@ if ($content.ContainsKey('arena.json')) {
     }
     else {
         Fail 'arena 纵向范围无效：需要 minY < maxY'
+    }
+}
+
+if ($content.ContainsKey('spawn.json')) {
+    $s = $content['spawn.json']
+    Check-Range 'spawn.regionCount' $s.regionCount 1 100
+    Check-Range 'spawn.enterDelay' $s.enterDelay 0 10
+    Check-Range 'spawn.meleeMin' $s.meleeMin 0 50
+    Check-Range 'spawn.meleeMax' $s.meleeMax 0 50
+    Check-Range 'spawn.rangedMin' $s.rangedMin 0 50
+    Check-Range 'spawn.rangedMax' $s.rangedMax 0 50
+    Check-Range 'spawn.spawnPaddingX' $s.spawnPaddingX 0 10
+    Check-Range 'spawn.spawnPaddingY' $s.spawnPaddingY 0 10
+    Check-Range 'spawn.minSpawnSpacing' $s.minSpawnSpacing 0 10
+    Check-Range 'spawn.playerSafeRadius' $s.playerSafeRadius 0 10
+
+    foreach ($intField in @('regionCount', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax')) {
+        $number = ToNumber $s.$intField
+        if ($null -ne $number -and $number -ne [Math]::Floor($number)) {
+            Fail ('spawn.' + $intField + ' 必须是整数，实际：' + $number)
+        }
+        else {
+            Pass ('spawn.' + $intField + ' 是整数')
+        }
+    }
+
+    if ([double]$s.meleeMin -le [double]$s.meleeMax) {
+        Pass 'spawn 近战数量范围有效（meleeMin <= meleeMax）'
+    }
+    else {
+        Fail 'spawn 近战数量范围无效：需要 meleeMin <= meleeMax'
+    }
+
+    if ([double]$s.rangedMin -le [double]$s.rangedMax) {
+        Pass 'spawn 远程数量范围有效（rangedMin <= rangedMax）'
+    }
+    else {
+        Fail 'spawn 远程数量范围无效：需要 rangedMin <= rangedMax'
     }
 }
 
@@ -400,12 +439,14 @@ if ($content.ContainsKey('assets.json')) {
         Fail 'assets.meleeEnemy 缺失'
     }
     else {
+        Check-Text 'assets.meleeEnemy.prefab' $assetTuning.meleeEnemy.prefab
+
         $meleeAnimations = $assetTuning.meleeEnemy.animations
         if ($null -eq $meleeAnimations) {
             Fail 'assets.meleeEnemy.animations 缺失'
         }
         else {
-            $expectedMeleeAnimations = @('idle', 'move', 'attack', 'die')
+            $expectedMeleeAnimations = @('idle', 'move', 'attack', 'die', 'revive')
             $actualMeleeAnimations = @($meleeAnimations.PSObject.Properties.Name)
             $meleeSchemaOk = $true
 
@@ -437,6 +478,7 @@ if ($content.ContainsKey('assets.json')) {
         Fail 'assets.rangedEnemy 缺失'
     }
     else {
+        Check-Text 'assets.rangedEnemy.prefab' $assetTuning.rangedEnemy.prefab
         Check-Text 'assets.rangedEnemy.muzzleBone' $assetTuning.rangedEnemy.muzzleBone
 
         $rangedAnimations = $assetTuning.rangedEnemy.animations
@@ -444,7 +486,7 @@ if ($content.ContainsKey('assets.json')) {
             Fail 'assets.rangedEnemy.animations 缺失'
         }
         else {
-            $expectedRangedAnimations = @('idle', 'shootUp', 'shootSide', 'shootDown', 'die')
+            $expectedRangedAnimations = @('idle', 'shootUp', 'shootSide', 'shootDown', 'die', 'revive')
             $actualRangedAnimations = @($rangedAnimations.PSObject.Properties.Name)
             $rangedSchemaOk = $true
 
@@ -469,6 +511,27 @@ if ($content.ContainsKey('assets.json')) {
                     Check-Text ('assets.rangedEnemy.animations.' + $key) $rangedAnimations.$key
                 }
             }
+        }
+    }
+}
+
+# ---- 敌人预制体必须真的存在于 Resources 下（刷怪走 Resources.Load）----
+if ($content.ContainsKey('assets.json')) {
+    $assetTuning = $content['assets.json']
+    foreach ($pair in @(
+            @{ Key = 'meleeEnemy'; Label = 'assets.meleeEnemy.prefab' },
+            @{ Key = 'rangedEnemy'; Label = 'assets.rangedEnemy.prefab' })) {
+        $node = $assetTuning.($pair.Key)
+        if ($null -eq $node -or [string]::IsNullOrWhiteSpace([string]$node.prefab)) {
+            continue
+        }
+
+        $prefabPath = Join-Path $root ('Assets\Resources\' + ([string]$node.prefab) + '.prefab')
+        if (Test-Path -LiteralPath $prefabPath) {
+            Pass ($pair.Label + ' 对应预制体存在：' + $node.prefab)
+        }
+        else {
+            Fail ($pair.Label + ' 指向的预制体不存在：Assets/Resources/' + $node.prefab + '.prefab')
         }
     }
 }

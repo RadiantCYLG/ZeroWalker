@@ -32,6 +32,8 @@ namespace ZeroWalker.Core.Model
 
         public UiTuning ui = new UiTuning();
 
+        public SpawnTuning spawn = new SpawnTuning();
+
         /// <summary>校验数值合法性，返回全部问题描述（空表示通过）。</summary>
         public List<string> Validate()
         {
@@ -46,6 +48,7 @@ namespace ZeroWalker.Core.Model
             animation.Validate(problems);
             assets.Validate(problems);
             ui.Validate(problems);
+            spawn.Validate(problems);
             return problems;
         }
     }

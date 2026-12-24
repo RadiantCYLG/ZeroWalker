@@ -25,6 +25,13 @@ namespace ZeroWalker.Enemies
         /// <summary>当前 AI 状态（供视图初始化动画；大脑还没创建时按巡逻处理）。</summary>
         public MeleeEnemyState State => _brain != null ? _brain.State : MeleeEnemyState.Patrol;
 
+        protected override string ReviveAnimationName => ContentLoader.Current.assets.meleeEnemy.animations.revive;
+
+        protected override void OnReviveFinished()
+        {
+            StateChanged?.Invoke(State);
+        }
+
         protected override void Start()
         {
             base.Start();
@@ -36,7 +43,7 @@ namespace ZeroWalker.Enemies
 
         private void FixedUpdate()
         {
-            if (_brain == null || !TryGetSenses(out var senses))
+            if (IsReviving || _brain == null || !TryGetSenses(out var senses))
                 return;
 
             var intent = _brain.Tick(Time.fixedDeltaTime, senses);

@@ -1,0 +1,12 @@
+{
+  "regionCount": 4,
+  "enterDelay": 0.6,
+  "meleeMin": 2,
+  "meleeMax": 3,
+  "rangedMin": 1,
+  "rangedMax": 2,
+  "spawnPaddingX": 0.5,
+  "spawnPaddingY": 0.3,
+  "minSpawnSpacing": 1.5,
+  "playerSafeRadius": 1.5
+}
