@@ -1,3 +1,6 @@
+using System;
+using Spine;
+using Spine.Unity;
 using UnityEngine;
 using ZeroWalker.Combat;
 using ZeroWalker.Core.Ai;
@@ -14,10 +17,26 @@ namespace ZeroWalker.Enemies
         [Tooltip("子弹预制体（与玩家共用，靠 BulletSide 区分阵营）")]
         [SerializeField] private Bullet bulletPrefab;
 
-        [Tooltip("出膛点；留空则用自身位置")]
-        [SerializeField] private Transform muzzle;
+        [Tooltip("远程敌人骨架上的 Spine 动画组件；留空则取子物体上的 SkeletonAnimation")]
+        [SerializeField] private SkeletonAnimation skeletonAnimation;
 
         private RangedEnemyBrain _brain;
+        private Bone _muzzleBone;
+        private bool _muzzleBoneChecked;
+
+        /// <summary>状态变化时广播（Scan/Aim/Fire/Cooldown），表现层据此切动画。</summary>
+        public event Action<RangedEnemyState> StateChanged;
+
+        /// <summary>当前 AI 状态（只读，供表现层查询）。</summary>
+        public RangedEnemyState State => _brain != null ? _brain.State : RangedEnemyState.Scan;
+
+        protected override void Awake()
+        {
+            base.Awake();
+
+            if (skeletonAnimation == null)
+                skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
+        }
 
         protected override void Start()
         {
@@ -30,8 +49,12 @@ namespace ZeroWalker.Enemies
             if (!TryGetSenses(out var senses))
                 return;
 
+            var previous = _brain.State;
             var intent = _brain.Tick(Time.fixedDeltaTime, senses);
             ApplyIntent(intent);
+
+            if (_brain.State != previous)
+                StateChanged?.Invoke(_brain.State);
 
             if (intent.Shoot)
                 Shoot();
@@ -42,13 +65,38 @@ namespace ZeroWalker.Enemies
             if (bulletPrefab == null || Player == null)
                 return;
 
-            var origin = muzzle != null ? (Vector2)muzzle.position : (Vector2)transform.position;
+            var origin = GetMuzzlePosition();
             var direction = (Vector2)Player.transform.position - origin;
             if (direction.sqrMagnitude < 0.0001f)
                 direction = Vector2.right;
 
             var bullet = Instantiate(bulletPrefab, origin, Quaternion.identity);
             bullet.Launch(direction, BulletSide.Enemy, false, ContentLoader.Current.enemies.ranged.bulletSpeed);
+        }
+
+        /// <summary>从骨架的枪口骨骼取世界坐标；找不到骨骼时退回根节点位置。</summary>
+        private Vector3 GetMuzzlePosition()
+        {
+            if (skeletonAnimation != null)
+            {
+                if (!_muzzleBoneChecked)
+                {
+                    var skeleton = skeletonAnimation.Skeleton;
+                    if (skeleton != null)
+                    {
+                        _muzzleBoneChecked = true;
+                        var boneName = ContentLoader.Current.assets.rangedEnemy.muzzleBone;
+                        _muzzleBone = skeleton.FindBone(boneName);
+                        if (_muzzleBone == null)
+                            Debug.LogError("[RangedEnemy] 骨架里找不到枪口骨骼 \"" + boneName + "\"（assets.json 的 rangedEnemy.muzzleBone）");
+                    }
+                }
+
+                if (_muzzleBone != null)
+                    return skeletonAnimation.transform.TransformPoint(new Vector3(_muzzleBone.WorldX, _muzzleBone.WorldY, 0f));
+            }
+
+            return transform.position;
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

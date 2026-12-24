@@ -123,7 +123,7 @@ $schema = @{
     'effects.json'   = @('muzzleFlash', 'muzzleGlowFlash', 'hitFlash', 'hitGlowFlash', 'hitEffectTint', 'hitEffectDestroyDelay', 'bulletFx', 'playerShadow')
     'animation.json' = @('defaultMix', 'moveTimeScale', 'meleeMoveTimeScale')
     'muzzle.json'    = @('fallbackOffset')
-    'assets.json'    = @('spine', 'meleeEnemy')
+    'assets.json'    = @('spine', 'meleeEnemy', 'rangedEnemy')
 }
 
 Write-Host ("内容目录：" + $dataDir)
@@ -420,6 +420,45 @@ if ($content.ContainsKey('assets.json')) {
             foreach ($key in $expectedMeleeAnimations) {
                 if ($actualMeleeAnimations -contains $key) {
                     Check-Text ('assets.meleeEnemy.animations.' + $key) $meleeAnimations.$key
+                }
+            }
+        }
+    }
+
+    if ($null -eq $assetTuning.rangedEnemy) {
+        Fail 'assets.rangedEnemy 缺失'
+    }
+    else {
+        Check-Text 'assets.rangedEnemy.muzzleBone' $assetTuning.rangedEnemy.muzzleBone
+
+        $rangedAnimations = $assetTuning.rangedEnemy.animations
+        if ($null -eq $rangedAnimations) {
+            Fail 'assets.rangedEnemy.animations 缺失'
+        }
+        else {
+            $expectedRangedAnimations = @('idle', 'shoot', 'die')
+            $actualRangedAnimations = @($rangedAnimations.PSObject.Properties.Name)
+            $rangedSchemaOk = $true
+
+            foreach ($key in $expectedRangedAnimations) {
+                if ($actualRangedAnimations -notcontains $key) {
+                    Fail ('assets.rangedEnemy.animations 缺少字段 ' + $key)
+                    $rangedSchemaOk = $false
+                }
+            }
+            foreach ($key in $actualRangedAnimations) {
+                if ($expectedRangedAnimations -notcontains $key) {
+                    Fail ('assets.rangedEnemy.animations 有多余字段 ' + $key + '（拼写错误？）')
+                    $rangedSchemaOk = $false
+                }
+            }
+            if ($rangedSchemaOk) {
+                Pass 'assets.rangedEnemy.animations 字段集合正确'
+            }
+
+            foreach ($key in $expectedRangedAnimations) {
+                if ($actualRangedAnimations -contains $key) {
+                    Check-Text ('assets.rangedEnemy.animations.' + $key) $rangedAnimations.$key
                 }
             }
         }

@@ -59,6 +59,12 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       move                移动动画名（巡逻与追击共用；播放速度由 animation.json 的 meleeMoveTimeScale 控制）
       attack              攻击动画名（从前摇开始播放，覆盖扑击与硬直）
       die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
+  rangedEnemy           远程敌人（ClanRanged 骨架）的 Spine 资源 key
+    muzzleBone          枪口骨骼名；子弹从这里出膛，骨架里找不到时退回敌人根节点位置
+    animations          远程敌人用到的动画名
+      idle                待机动画名（扫描、瞄准与冷却时使用）
+      shoot               开火动画名（Fire 状态起播一次，播完回待机）
+      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
 
 --------------------------------------------------------------------
 bullet.json —— 子弹的飞行与外观数值

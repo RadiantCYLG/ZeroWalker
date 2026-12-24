@@ -8,11 +8,11 @@
 | 敌人 | 外观 | 行为 | 血量 |
 | --- | --- | --- | --- |
 | 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
-| 远程型 `RangedEnemy` | 紫色胶囊占位 | 原地不动；玩家进入 `detectRadius` 后转身瞄准，前摇结束朝玩家打一发子弹，然后冷却，重复 | 2 |
+| 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，前摇结束朝玩家打一发子弹，然后冷却，重复 | 2 |
 
-两者都能被玩家子弹打死，死后先闪一下再消失（近战会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
+两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。
 
-生成方式：Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）。近战预制体使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程仍用脚本生成的胶囊 PNG；在场景里摆一只近战（右侧）和一只远程（左侧），并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。重跑菜单只重建近战、保留已有远程预制体与实例、以及敌人当前在场景里的位置。
+生成方式：Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）。近战预制体使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；在场景里摆一只近战（右侧）和一只远程（左侧），并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。重跑菜单会重建两种预制体并替换场景里的实例，保留它们当前在场景里的位置。
 
 ## 2. 分两层：大脑只管想，组件只管做
 
@@ -33,6 +33,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **落地**（`Assets/Scripts/Game/Enemies/`）：每物理帧采一份 `EnemySenses` 喂给大脑，拿到 `EnemyIntent` 后落实成引擎动作。
 - 这样拆的好处：行为可以脱离 Unity 推演（给一串 senses 就能测状态迁移）；换表现（换成 Spine 动画、换贴图）不用动状态机；调参只动 JSON。
 - **近战表现**（`Assets/Scripts/Game/Enemies/MeleeEnemyView.cs`）：只订阅 `MeleeEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`，不反向改逻辑。动画映射——`Patrol`/`Chase` 播 `Run`（循环，速度倍率取 `animation.json` 的 `meleeMoveTimeScale`，默认 0.6 放慢慢走）；`Windup` 起播 `Attack_1`（不循环，扑击与硬直期间沿用同一段）；攻击播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。动画名登记在 `assets.json` 的 `meleeEnemy.animations`。
+- **远程表现**（`Assets/Scripts/Game/Enemies/RangedEnemyView.cs`）：只订阅 `RangedEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`。动画映射——`Scan`/`Aim`/`Cooldown` 播 `Idle`；`Fire` 起播 `Attack_Shoot_1` 一次，播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。动画名登记在 `assets.json` 的 `rangedEnemy.animations`，子弹出膛点取骨架里的 `rangedEnemy.muzzleBone`。
 
 ## 3. 感知与意图的契约
 
@@ -114,6 +115,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 
 - 瞄准期间**一直跟着玩家转**，所以玩家横向跑动不会让子弹打偏；纵向（W/S）跑动会让它打偏，因为子弹是朝玩家当时的位置直线飞的。
 - 子弹速度 `bulletSpeed` 12，比玩家的 22 慢，留出反应时间。
+- 开火时 `RangedEnemy.Shoot` 直接用骨架里 `Gun_Muzzel` 骨骼的世界坐标作为子弹起点；找不到骨骼时退回敌人根节点位置并报错。
 
 ## 6. 数值表（`enemies.json`）
 
@@ -149,8 +151,8 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **阵营**：`BulletSide.Player` 的子弹只对 `Enemy` 标签生效；`BulletSide.Enemy` 的只对 `Player` 标签生效。两边共用同一个子弹预制体（`Assets/Prefabs/Bullet.prefab`），阵营只改「打哪个标签」和目标速度。
 - **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）和 `EnemyHealth`（敌人）都实现这个接口，所以子弹不需要知道打的是谁。
 - **标签名**：`GameTags.Enemy` / `GameTags.Player`，不散在代码里。
-- **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`EnemyView` 收到后延迟 `deathDelay` 销毁对象。三者职责分开，互不知道对方做什么。
-- **受击闪色为什么不用 `SpriteFlash`**：那个组件是「一次性特效」，`Awake` 里就调用 `Hide()` 把渲染器关掉（枪口火光、命中火花本来就该从不可见开始）。挂到敌人身上，敌人一进 Play 就整块看不见。敌人的闪色是「闪一下再恢复」，所以 `EnemyView` 自己记一个计时器，直接改 `SpriteRenderer.color`，到点换回原色。
+- **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 延迟销毁对象。三者职责分开，互不知道对方做什么。
+- **受击闪色为什么不用 `SpriteFlash`**：那个组件是「一次性特效」，`Awake` 里就调用 `Hide()` 把渲染器关掉（枪口火光、命中火花本来就该从不可见开始）。挂到敌人身上，敌人一进 Play 就整块看不见。敌人的闪色是「闪一下再恢复」，所以两个敌人视图各自记一个计时器，直接改骨架颜色（`Skeleton.SetColor`），到点换回原色。
 
 ## 8. 为什么这么设计
 
@@ -161,21 +163,21 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 用 `EnemySenses`/`EnemyIntent` 传值，而不是让大脑直接拿 `Transform` | 一旦大脑能碰 `Transform`，测试就得先搭场景；传值让「喂一串数据、断言输出」成为可能 |
 | 攻击/开火用「一次性脉冲」 | 状态机不知道执行方是每帧跑还是每物理帧跑，用脉冲能保证一次攻击只结算一次 |
 | 敌人组件继承 `EnemyAgent` | 刚体设置、朝向翻转、感知采集、死亡停机这些是两种敌人共用的，抽出来只留「挑哪个大脑」的差异 |
-| 占位敌人用菜单生成 | 贴图、导入设置、预制体连线、场景摆放一次成型且可复现；手摆漏一个引用就要靠猜 |
+| 敌人用菜单生成 | 骨架连线、碰撞体尺寸、场景摆放一次成型且可复现；手摆漏一个引用就要靠猜。换正式素材时只改 `EnemySetup` 里登记的路径与缩放，重跑即可 |
 
 ## 9. 怎么加第三种敌人
 
 1. 在 `Assets/Scripts/Core/Ai/` 写一个 `XxxEnemyBrain`：构造拿 `XxxEnemyTuning`，`Tick(float dt, EnemySenses senses)` 返回 `EnemyIntent`。只算「想干什么」。
 2. 在 `Core/Model/EnemyTuning.cs` 加 `XxxEnemyTuning` 字段与 `Validate` 检查，`enemies.json` 加同名段，`tools/verify-content.ps1` 的 schema 与区间检查同步加。
-3. 在 `Assets/Scripts/Game/Enemies/` 写 `XxxEnemy : EnemyAgent`：`Start` 里 `new XxxEnemyBrain(...)`，`FixedUpdate` 里 `TryGetSenses` → `Tick` → `ApplyIntent`，需要的话落实 `Attack`/`Shoot`。预制体由编辑器菜单或手摆，记得挂 `EnemyHealth`（`kind` 要加枚举值）与 `EnemyView`。
+3. 在 `Assets/Scripts/Game/Enemies/` 写 `XxxEnemy : EnemyAgent`：`Start` 里 `new XxxEnemyBrain(...)`，`FixedUpdate` 里 `TryGetSenses` → `Tick` → `ApplyIntent`，需要的话落实 `Attack`/`Shoot`。预制体由编辑器菜单或手摆，记得挂 `EnemyHealth`（`kind` 要加枚举值）、对应的视图组件（`MeleeEnemyView` / `RangedEnemyView` 或新的 Spine 视图）和 `RangedEnemy.StateChanged` 之类的事件源。
 
 ## 10. 已知限制
 
 - **直线追**：沿平面直线朝玩家走（八方向，不寻路），没有绕障、不会跳平台；活动范围只有纵向带子，玩家被夹在里面，敌人没有单独的区域约束。
-- **外观尺寸**：近战视觉已缩放到 `0.73`（约 1.78 米高，略矮于玩家 1.92 米），Scene 视图里能直接看到近战/远程的发现/追丢/攻击范围圈与指向玩家的检测射线（黄色发现、淡黄追丢、红色攻击距离、淡红命中半径；射线红色表示当前在发现半径内，灰色表示范围外）。
+- **外观尺寸**：近战视觉缩放 `0.73`（约 1.78 米高，略矮于玩家 1.92 米），远程视觉缩放 `0.56`（约 1.77 米高，与近战同一量级）；Scene 视图里能直接看到近战/远程的发现/追丢/攻击范围圈与指向玩家的检测射线（黄色发现、淡黄追丢、红色攻击距离、淡红命中半径；射线红色表示当前在发现半径内，灰色表示范围外）。
 - **一套参数**：每种敌人只有一份数值，不能在同一关放「弱一点/强一点」的同种敌人。
 - **玩家不会死**：玩家没有血量，敌人命中只播特效；近战扑击没有击退、没有受击硬直。
 - **敌人只有两种死法**：玩家子弹（`BulletSide.Player`，打 `Enemy` 标签）和玩家近战（`PlayerController.MeleeStrike` 的身前盒子）。两者都走 `IDamageable`，扣的是 `EnemyHealth` 同一份血。
-- **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程仍是胶囊 Sprite，只有受击闪色与死亡消失；朝向翻转仍靠 `visual.localScale.x` 镜像。
+- **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程已接 ClanRanged 的 Spine 动画（Idle / Attack_Shoot_1 / Death），但瞄准阶段也播 Idle，没有单独的瞄准、受击或后坐动作；朝向翻转仍靠 `visual.localScale.x` 镜像。
 - **近战受击/移动没有额外动作**：没有受击硬直动画、没有转身/停步动画；待机只回 Idle。
 - **远程不会走位**：站着不动，玩家绕到背后也只是转身继续打。

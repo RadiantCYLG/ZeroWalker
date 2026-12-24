@@ -1,4 +1,3 @@
-using System.IO;
 using Spine.Unity;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -13,31 +12,33 @@ namespace ZeroWalker.EditorTools
     /// <summary>
     /// 生成两种敌人并把它们摆进当前场景：
     /// 近战型（巡逻 → 追击 → 前摇 → 扑击，用 ClanMelee 的 Spine 素材）与
-    /// 远程型（瞄准 → 开火 → 冷却，仍是胶囊占位）。
-    /// 重复执行只重建近战预制体并替换场景里的旧近战实例，保留远程预制体/实例上的手工调参。
+    /// 远程型（瞄准 → 开火 → 冷却，用 ClanRanged 的 Spine 素材）。
+    /// 重复执行会重建两种预制体并替换场景里的旧实例，但保留它们当前在场景里的位置。
     /// </summary>
     public static class EnemySetup
     {
-        private const string SpriteFolder = "Assets/ArtRes/Enemies";
         private const string PrefabFolder = "Assets/Prefabs/Enemies";
         private const string MeleeSkeletonDataPath = "Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset";
-        private const string RangedSpritePath = SpriteFolder + "/Enemy_Ranged.png";
+        private const string RangedSkeletonDataPath = "Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset";
         private const string MeleePrefabPath = PrefabFolder + "/MeleeEnemy.prefab";
         private const string RangedPrefabPath = PrefabFolder + "/RangedEnemy.prefab";
         private const string BulletPrefabPath = "Assets/Prefabs/Bullet.prefab";
         private const string HitEffectPrefabPath = "Assets/Prefabs/HitEffect.prefab";
         private const string ContainerName = "Enemies";
 
-        private const int CapsuleWidth = 64;
-        private const int CapsuleHeight = 96;
-        private const float PixelsPerUnit = 100f;
-
         // 近战视觉缩放：ClanMelee 骨架原高约 2.44 米，乘 0.73 ≈ 1.78 米，略矮于玩家 Blitz（约 1.92 米）
         private const float MeleeVisualScale = 0.73f;
+
+        // 远程视觉缩放：ClanRanged 骨架原高约 3.16 米，乘 0.56 ≈ 1.77 米，与近战敌人同一量级
+        private const float RangedVisualScale = 0.56f;
 
         // 近战碰撞体贴合缩放后的 ClanMelee 骨架：脚底在原点，胶囊从脚到头顶
         private static readonly Vector2 MeleeColliderSize = new Vector2(0.85f, 2.1f) * MeleeVisualScale;
         private static readonly Vector2 MeleeColliderOffset = new Vector2(0f, 1.05f * MeleeVisualScale);
+
+        // 远程碰撞体贴合缩放后的 ClanRanged 骨架
+        private static readonly Vector2 RangedColliderSize = new Vector2(0.85f, 2.1f) * RangedVisualScale;
+        private static readonly Vector2 RangedColliderOffset = new Vector2(0f, 1.05f * RangedVisualScale);
 
         private static readonly Vector2 MeleeSpawn = new Vector2(5.0f, 0.1f);
         private static readonly Vector2 RangedSpawn = new Vector2(-5.0f, 0.9f);
@@ -51,10 +52,17 @@ namespace ZeroWalker.EditorTools
                 return;
             }
 
-            var skeletonData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(MeleeSkeletonDataPath);
-            if (skeletonData == null)
+            var meleeSkeletonData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(MeleeSkeletonDataPath);
+            if (meleeSkeletonData == null)
             {
                 Debug.LogError("[EnemySetup] 找不到 " + MeleeSkeletonDataPath + "，无法生成近战敌人。");
+                return;
+            }
+
+            var rangedSkeletonData = AssetDatabase.LoadAssetAtPath<SkeletonDataAsset>(RangedSkeletonDataPath);
+            if (rangedSkeletonData == null)
+            {
+                Debug.LogError("[EnemySetup] 找不到 " + RangedSkeletonDataPath + "，无法生成远程敌人。");
                 return;
             }
 
@@ -70,16 +78,8 @@ namespace ZeroWalker.EditorTools
             if (hitEffectPrefab == null)
                 Debug.LogWarning("[EnemySetup] 找不到 " + HitEffectPrefabPath + "，近战扑击不会有命中特效。");
 
-            var meleePrefab = BuildMelee(skeletonData, hitEffectPrefab);
-
-            // 远程敌人仍用胶囊占位：预制体已存在就保留，避免冲掉手工调过的碰撞体/视觉
-            var rangedPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RangedPrefabPath);
-            if (rangedPrefab == null)
-            {
-                EnsureFolder(SpriteFolder);
-                var rangedSprite = EnsureCapsuleSprite(RangedSpritePath, new Color32(170, 118, 226, 255), new Color32(82, 48, 118, 255));
-                rangedPrefab = BuildRanged(rangedSprite, bulletPrefab);
-            }
+            var meleePrefab = BuildMelee(meleeSkeletonData, hitEffectPrefab);
+            var rangedPrefab = BuildRanged(rangedSkeletonData, bulletPrefab);
 
             var scene = EditorSceneManager.GetActiveScene();
             var container = EnsureContainer();
@@ -88,9 +88,9 @@ namespace ZeroWalker.EditorTools
             DestroyChild(container.transform, "MeleeEnemy");
             var melee = Place(meleePrefab, container.transform, "MeleeEnemy", meleePosition);
 
-            var ranged = container.transform.Find("RangedEnemy");
-            if (ranged == null)
-                ranged = Place(rangedPrefab, container.transform, "RangedEnemy", RangedSpawn)?.transform;
+            var rangedPosition = GetInstancePosition(container.transform, "RangedEnemy", RangedSpawn);
+            DestroyChild(container.transform, "RangedEnemy");
+            var ranged = Place(rangedPrefab, container.transform, "RangedEnemy", rangedPosition);
 
             // 敌人子弹靠 Player 标签判断该不该命中
             var player = Object.FindObjectOfType<PlayerController>();
@@ -101,7 +101,7 @@ namespace ZeroWalker.EditorTools
 
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Selection.activeGameObject = melee != null ? melee : ranged?.gameObject;
+            Selection.activeGameObject = melee != null ? melee : ranged;
 
             Debug.Log("[EnemySetup] 完成：Tag" + (createdTag ? " 已新建" : " 已存在")
                 + "；近战敌人 " + (melee != null ? melee.transform.position.ToString() : "未放置")
@@ -128,27 +128,21 @@ namespace ZeroWalker.EditorTools
             return SavePrefab(root, MeleePrefabPath);
         }
 
-        private static GameObject BuildRanged(Sprite sprite, Bullet bulletPrefab)
+        private static GameObject BuildRanged(SkeletonDataAsset skeletonData, Bullet bulletPrefab)
         {
-            var root = BuildRoot("RangedEnemy", EnemyKind.Ranged, new Vector2(0.55f, 0.9f), new Vector2(0f, 0.45f));
+            var root = BuildRoot("RangedEnemy", EnemyKind.Ranged, RangedColliderSize, RangedColliderOffset);
 
             var visual = root.transform.Find("Visual");
-            var renderer = visual.gameObject.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.sortingOrder = 1;
+            visual.localScale = new Vector3(RangedVisualScale, RangedVisualScale, 1f);
+            var skeletonAnimation = SkeletonAnimation.AddToGameObject(visual.gameObject, skeletonData);
+            skeletonAnimation.GetComponent<MeshRenderer>().sortingOrder = 1;
 
-            // 受击闪色由 EnemyView 直接改这个渲染器的颜色，不要挂 SpriteFlash：
-            // SpriteFlash 是「一次性特效」，Awake 里会把自己隐藏，挂在敌人身上会让敌人一进 Play 就消失。
-            var view = root.AddComponent<EnemyView>();
-            SetReference(view, "body", renderer);
-
-            var muzzle = new GameObject("Muzzle");
-            muzzle.transform.SetParent(root.transform, false);
-            muzzle.transform.localPosition = new Vector3(0.45f, 0.5f, 0f);
+            var view = root.AddComponent<RangedEnemyView>();
+            SetReference(view, "skeletonAnimation", skeletonAnimation);
 
             var agent = root.AddComponent<RangedEnemy>();
             SetReference(agent, "visual", visual);
-            SetReference(agent, "muzzle", muzzle.transform);
+            SetReference(agent, "skeletonAnimation", skeletonAnimation);
             SetReference(agent, "bulletPrefab", bulletPrefab);
 
             return SavePrefab(root, RangedPrefabPath);
@@ -237,65 +231,6 @@ namespace ZeroWalker.EditorTools
                     AssetDatabase.CreateFolder(current, parts[i]);
                 current = next;
             }
-        }
-
-        /// <summary>没有占位图就画一张胶囊（带描边），并设成 Sprite。</summary>
-        private static Sprite EnsureCapsuleSprite(string path, Color32 fill, Color32 outline)
-        {
-            if (!File.Exists(path))
-                File.WriteAllBytes(path, BuildCapsulePng(fill, outline));
-
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            if (importer != null && importer.textureType != TextureImporterType.Sprite)
-            {
-                importer.textureType = TextureImporterType.Sprite;
-                importer.spriteImportMode = SpriteImportMode.Single;
-                importer.spritePixelsPerUnit = PixelsPerUnit;
-                importer.alphaIsTransparency = true;
-                importer.mipmapEnabled = false;
-                importer.filterMode = FilterMode.Bilinear;
-                importer.textureCompression = TextureImporterCompression.Uncompressed;
-                importer.SaveAndReimport();
-            }
-
-            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
-        }
-
-        private static byte[] BuildCapsulePng(Color32 fill, Color32 outline)
-        {
-            var texture = new Texture2D(CapsuleWidth, CapsuleHeight, TextureFormat.RGBA32, false);
-            var pixels = new Color32[CapsuleWidth * CapsuleHeight];
-
-            var centerX = CapsuleWidth * 0.5f;
-            var radius = CapsuleWidth * 0.5f;
-            var topY = CapsuleHeight - radius;
-            var bottomY = radius;
-
-            for (var y = 0; y < CapsuleHeight; y++)
-            {
-                for (var x = 0; x < CapsuleWidth; x++)
-                {
-                    var dx = x + 0.5f - centerX;
-                    var dy = y + 0.5f - Mathf.Clamp(y + 0.5f, bottomY, topY);
-                    var distance = Mathf.Sqrt(dx * dx + dy * dy);
-
-                    if (distance <= radius - 2f)
-                        pixels[y * CapsuleWidth + x] = fill;
-                    else if (distance <= radius)
-                        pixels[y * CapsuleWidth + x] = outline;
-                    else
-                        pixels[y * CapsuleWidth + x] = new Color32(0, 0, 0, 0);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply();
-
-            var bytes = texture.EncodeToPNG();
-            Object.DestroyImmediate(texture);
-            return bytes;
         }
 
         private static void SetReference(Object target, string property, Object value)

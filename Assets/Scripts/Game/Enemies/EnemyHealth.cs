@@ -15,7 +15,7 @@ namespace ZeroWalker.Enemies
 
     /// <summary>
     /// 敌人血量（逻辑层）。实现 <see cref="IDamageable"/>，子弹只认接口不认具体敌人类型。
-    /// 死亡时关掉子碰撞体并广播事件；闪色、销毁这些表现交给 <see cref="EnemyView"/> 订阅。
+    /// 死亡时关掉子碰撞体并广播事件；闪色、销毁这些表现交给各自的视图组件（<see cref="MeleeEnemyView"/> / <see cref="RangedEnemyView"/>）订阅。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EnemyHealth : MonoBehaviour, IDamageable

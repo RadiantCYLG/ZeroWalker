@@ -22,5 +22,13 @@
       "attack": "Attack_1",
       "die": "Death"
     }
+  },
+  "rangedEnemy": {
+    "muzzleBone": "Gun_Muzzel",
+    "animations": {
+      "idle": "Idle",
+      "shoot": "Attack_Shoot_1",
+      "die": "Death"
+    }
   }
 }

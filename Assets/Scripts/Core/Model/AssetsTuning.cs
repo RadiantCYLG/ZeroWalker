@@ -15,10 +15,14 @@ namespace ZeroWalker.Core.Model
         /// <summary>近战敌人的 Spine 动画 key。</summary>
         public EnemySpineAssets meleeEnemy = new EnemySpineAssets();
 
+        /// <summary>远程敌人的 Spine 动画与枪口骨骼 key。</summary>
+        public RangedEnemySpineAssets rangedEnemy = new RangedEnemySpineAssets();
+
         public void Validate(List<string> problems)
         {
             spine.Validate(problems);
             meleeEnemy.Validate(problems);
+            rangedEnemy.Validate(problems);
         }
     }
 
@@ -128,6 +132,48 @@ namespace ZeroWalker.Core.Model
             if (string.IsNullOrEmpty(value))
             {
                 problems.Add("assets.meleeEnemy.animations." + field + " 不能为空");
+            }
+        }
+    }
+
+    /// <summary>远程敌人用到的 Spine 资源 key（骨架是 ClanRanged）。</summary>
+    public sealed class RangedEnemySpineAssets
+    {
+        /// <summary>枪口骨骼名；骨架里找不到就退回敌人根节点位置。</summary>
+        public string muzzleBone = "Gun_Muzzel";
+
+        public RangedEnemySpineAnimations animations = new RangedEnemySpineAnimations();
+
+        public void Validate(List<string> problems)
+        {
+            if (string.IsNullOrEmpty(muzzleBone))
+            {
+                problems.Add("assets.rangedEnemy.muzzleBone 不能为空");
+            }
+
+            animations.Validate(problems);
+        }
+    }
+
+    /// <summary>远程敌人各状态对应的动画名。</summary>
+    public sealed class RangedEnemySpineAnimations
+    {
+        public string idle = "Idle";
+        public string shoot = "Attack_Shoot_1";
+        public string die = "Death";
+
+        public void Validate(List<string> problems)
+        {
+            RequireName(problems, "idle", idle);
+            RequireName(problems, "shoot", shoot);
+            RequireName(problems, "die", die);
+        }
+
+        private static void RequireName(List<string> problems, string field, string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                problems.Add("assets.rangedEnemy.animations." + field + " 不能为空");
             }
         }
     }
