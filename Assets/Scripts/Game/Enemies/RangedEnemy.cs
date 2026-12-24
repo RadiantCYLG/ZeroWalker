@@ -66,7 +66,7 @@ namespace ZeroWalker.Enemies
                 return;
 
             var origin = GetMuzzlePosition();
-            var direction = (Vector2)Player.transform.position - origin;
+            var direction = (Vector2)Player.transform.position - (Vector2)origin;
             if (direction.sqrMagnitude < 0.0001f)
                 direction = Vector2.right;
 
