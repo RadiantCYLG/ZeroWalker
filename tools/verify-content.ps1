@@ -115,7 +115,7 @@ $schema = @{
     'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'meleeDamage', 'meleeRange', 'meleeHitDelay', 'aimMaxAngle')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
-    'spawn.json'     = @('regionCount', 'initialEnemyStartRegion', 'enterDelay', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
+    'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
@@ -221,7 +221,6 @@ if ($content.ContainsKey('arena.json')) {
 if ($content.ContainsKey('spawn.json')) {
     $s = $content['spawn.json']
     Check-Range 'spawn.regionCount' $s.regionCount 1 100
-    Check-Range 'spawn.initialEnemyStartRegion' $s.initialEnemyStartRegion 0 100
     Check-Range 'spawn.enterDelay' $s.enterDelay 0 10
     Check-Range 'spawn.meleeMin' $s.meleeMin 0 50
     Check-Range 'spawn.meleeMax' $s.meleeMax 0 50
@@ -232,7 +231,7 @@ if ($content.ContainsKey('spawn.json')) {
     Check-Range 'spawn.minSpawnSpacing' $s.minSpawnSpacing 0 10
     Check-Range 'spawn.playerSafeRadius' $s.playerSafeRadius 0 10
 
-    foreach ($intField in @('regionCount', 'initialEnemyStartRegion', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax')) {
+    foreach ($intField in @('regionCount', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax')) {
         $number = ToNumber $s.$intField
         if ($null -ne $number -and $number -ne [Math]::Floor($number)) {
             Fail ('spawn.' + $intField + ' 必须是整数，实际：' + $number)
@@ -256,11 +255,41 @@ if ($content.ContainsKey('spawn.json')) {
         Fail 'spawn 远程数量范围无效：需要 rangedMin <= rangedMax'
     }
 
-    if ([double]$s.initialEnemyStartRegion -le [double]$s.regionCount) {
-        Pass 'spawn 初始敌人起始区域有效（initialEnemyStartRegion <= regionCount）'
+    $initialRegions = $s.initialEnemyRegions
+    if ($initialRegions -isnot [System.Array]) {
+        Fail 'spawn.initialEnemyRegions 必须是数组（0 开始的区域下标，没有初始敌人请填 []）'
     }
     else {
-        Fail 'spawn 初始敌人起始区域无效：需要 initialEnemyStartRegion <= regionCount'
+        $regionInvalid = $false
+        $seenRegions = @{}
+        foreach ($region in $initialRegions) {
+            $number = ToNumber $region
+            if ($null -eq $number -or $number -ne [Math]::Floor($number)) {
+                Fail ('spawn.initialEnemyRegions 里的值必须是整数，实际：' + $region)
+                $regionInvalid = $true
+                continue
+            }
+            if ($number -lt 0 -or $number -ge [double]$s.regionCount) {
+                Fail ('spawn.initialEnemyRegions 下标超出范围 [0, regionCount)：' + $number)
+                $regionInvalid = $true
+                continue
+            }
+            $key = [int]$number
+            if ($seenRegions.ContainsKey($key)) {
+                Fail ('spawn.initialEnemyRegions 出现重复下标：' + $key)
+                $regionInvalid = $true
+                continue
+            }
+            $seenRegions[$key] = $true
+        }
+        if (-not $regionInvalid) {
+            if ($initialRegions.Count -eq 0) {
+                Pass 'spawn 初始敌人区域有效（空列表：开局没有初始敌人）'
+            }
+            else {
+                Pass ('spawn 初始敌人区域有效（0 开始下标：' + ($initialRegions -join ', ') + '）')
+            }
+        }
     }
 }
 

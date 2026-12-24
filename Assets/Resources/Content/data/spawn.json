@@ -1,6 +1,6 @@
 {
   "regionCount": 4,
-  "initialEnemyStartRegion": 1,
+  "initialEnemyRegions": [1, 3],
   "enterDelay": 0.6,
   "meleeMin": 2,
   "meleeMax": 3,

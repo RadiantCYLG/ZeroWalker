@@ -9,7 +9,7 @@ namespace ZeroWalker.Enemies
 {
     /// <summary>
     /// 区域刷怪导演：把整张地图横向等分为 spawn.json 配置的若干区域。
-    /// 开局时从 initialEnemyStartRegion 起（含）到最后一个区域各刷一波初始敌人；
+    /// 开局时，initialEnemyRegions 列表里的区域各刷一波初始敌人；
     /// 其余区域在玩家进入并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
     /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
     /// 每个区域一局只刷一次：无论初始敌人还是进区域触发，刷新过的区域再次经过都不会再刷。
@@ -93,9 +93,12 @@ namespace ZeroWalker.Enemies
 
             _ready = true;
 
-            var initialStart = Mathf.Clamp(content.spawn.initialEnemyStartRegion, 0, count);
-            for (var i = initialStart; i < count; i++)
+            var initialRegions = content.spawn.initialEnemyRegions;
+            for (var i = 0; i < count; i++)
             {
+                if (initialRegions == null || !initialRegions.Contains(i))
+                    continue;
+
                 _regionSpawned[i] = true;
                 SpawnWave(i, content.spawn);
             }

@@ -13,11 +13,12 @@ namespace ZeroWalker.Core.Model
         public int regionCount = 4;
 
         /// <summary>
-        /// 从哪个区域开始开局就存在敌人（0 开始的区域下标，从左到右）。
-        /// 默认 1：第一个区域空着，第二个及之后的区域开局各刷一波初始敌人；
-        /// 等于 regionCount 表示开局没有初始敌人。
+        /// 开局就存在敌人的区域下标（0 开始，从左到右）。
+        /// 默认 [1, 3]：第 2、4 区开局各刷一波初始敌人；
+        /// 未列入的区域（默认第 1、3 区）由玩家进入并连续停留够久后触发。
+        /// 空列表表示开局没有初始敌人。
         /// </summary>
-        public int initialEnemyStartRegion = 1;
+        public List<int> initialEnemyRegions = new List<int> { 1, 3 };
 
         /// <summary>进入一个区域后需要连续停留多久才触发一波（秒）。</summary>
         public float enterDelay = 0.6f;
@@ -49,8 +50,22 @@ namespace ZeroWalker.Core.Model
         public void Validate(List<string> problems)
         {
             if (regionCount < 1) problems.Add("spawn.regionCount 必须至少为 1");
-            if (initialEnemyStartRegion < 0) problems.Add("spawn.initialEnemyStartRegion 不能为负数");
-            if (initialEnemyStartRegion > regionCount) problems.Add("spawn.initialEnemyStartRegion 不能大于 regionCount");
+            if (initialEnemyRegions == null)
+            {
+                problems.Add("spawn.initialEnemyRegions 不能为空，没有初始敌人请填 []");
+            }
+            else
+            {
+                var seen = new HashSet<int>();
+                for (var i = 0; i < initialEnemyRegions.Count; i++)
+                {
+                    var region = initialEnemyRegions[i];
+                    if (region < 0 || region >= regionCount)
+                        problems.Add("spawn.initialEnemyRegions 里的区域下标无效：" + region + "（需要在 0 到 regionCount-1 之间）");
+                    else if (!seen.Add(region))
+                        problems.Add("spawn.initialEnemyRegions 里的区域下标重复：" + region);
+                }
+            }
             if (enterDelay < 0f) problems.Add("spawn.enterDelay 不能为负数");
             if (meleeMin < 0) problems.Add("spawn.meleeMin 不能为负数");
             if (meleeMax < meleeMin) problems.Add("spawn.meleeMax 不能小于 meleeMin");
