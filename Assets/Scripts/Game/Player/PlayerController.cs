@@ -249,7 +249,7 @@ namespace ZeroWalker.Player
         /// <summary>
         /// 挥一次近战：在角色正面判定一个盒子，命中标签为 Enemy 的物体各结算一次伤害。
         ///
-        /// 只在 PlayerMeleeState 的挥击瞬间调用一次，所以一次按键最多打一下；
+        /// 只在 PlayerMeleeState 订阅的 Skill_02 OnAttack 事件里调用一次，所以一次按键最多打一下；
         /// 盒子尺寸由 meleeRange 推导（高度取 0.9 倍），不额外开参数——
         /// 近战是「身前一条」，不是脚下一圈，所以从脚下往上抬 0.35 倍量。
         ///
