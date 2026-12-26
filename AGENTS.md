@@ -28,6 +28,7 @@
 | `Assets/Scripts/Core/Ai/` | 敌人状态机：`MeleeEnemyBrain`（巡逻/追击/前摇/扑击/硬直）、`RangedEnemyBrain`（扫描/瞄准/开火/冷却），只吃 `EnemySenses` 吐 `EnemyIntent` |
 | `Assets/Scripts/Framework/` | 自控底座：内容加载（`ContentLoader` 数值表、`PlayerControlsLoader` 输入动作资产）、存档、LitJson。可引用引擎 |
 | `Assets/Scripts/Game/` | 对象/控制层：MonoBehaviour、状态机、表现。`Player/`、`Combat/`、`Camera/`、`VFX/`、`World/`、`Enemies/`、`UI/` |
+| `Assets/Scripts/Game/Combat/` | 战斗对象：`Bullet`（子弹发射/寿命/命中，结束时广播 `Finished`）、`BulletPool`（玩家子弹对象池：按预制体维护 `Queue<Bullet>` 失活队列，`Rent` 优先复用并 `ResetForReuse`，队列为空才实例化，`Return` 失活入队）、`BulletSide`/`GameTags`/`IDamageable` 等战斗接口与标签 |
 | `Assets/Scripts/Game/Enemies/` | 敌人落地实现：`EnemyAgent` 基类（接刚体/朝向/复活门控/对象池复用重置）、`MeleeEnemy`、`RangedEnemy`、`EnemyHealth`（实现 `IDamageable`）、`MeleeEnemyView` / `RangedEnemyView`（订阅事件播 Spine 动画、受击闪色、死亡后通知回池）、`EnemyPool`（按预制体维护失活敌人队列，`Rent` 优先复用并重置状态、队列为空才实例化，`Return` 失活入队）、`EnemyWaveDirector`（开局给部分区域预刷初始敌人，玩家进入其余区域停留刷第一波；每个区域第一波一局只刷一次；第一波清空后隔 1.5 秒在玩家当时所在区域追加一波，最多追加 2 波；追加波刷在玩家周围且保证落在当前相机画面窗口内；经 `EnemyPool` + `ContentLoader.LoadPrefab` 动态加载敌人） |
 | `Assets/Scripts/Game/World/` | 场地规则：`ArenaBounds`（横向取所有背景块的并集、纵向按 `arena.json` 比例，夹玩家） |
 | `Assets/Scripts/Game/UI/` | 屏幕 UI：`AimReticleView`（按瞄准键切换准星显隐，开启时把圆环准星贴到鼠标位置） |
@@ -108,7 +109,9 @@ Unity 侧（脚本跑不了的）：
   - **Scene 视图**：选中 `Enemies` 时可见各区域边界；选中/查看近战与远程敌人时可见发现/追丢/攻击/命中半径圈与指向玩家的检测射线（红色=在发现半径内，灰色=范围外；需在 Scene 视图打开 Gizmos）。
 - **怎么反着验一次**——把 `player.json` 的 `moveSpeed` 改成 50，Play 里角色明显变快，说明数值真的从 JSON 走；改回。
 - **怎么反着验活动范围**——把 `arena.json` 的 `maxY` 从 `0.6` 改成 `0.35`，Play 里往上走会提前停住；改回。
+- **玩家子弹对象池验收**——进入 Play 连射：子弹命中敌人/靶子或飞行超过 `bullet.lifeTime` 后不销毁，而是失活回到场景根节点 `BulletPool` 下；再次开火优先复用这些失活实例（Hierarchy 中 `BulletPool` 的子物体数量在达到峰值后不再随连射持续增长，`PlayerController` 的只读 `PooledBullets` / `CreatedBullets` 可在脚本或调试器中观察）；复用实例会重置速度、方向与外观，按本发普通/特殊颜色重新点亮飞行光效，仍能正常命中扣血。敌方子弹不在该池中，寿命到仍销毁。
 - **怎么反着验瞄准角度开关**——把 `player.json` 的 `limitAimAngle` 改成 `true`，Play 里把准星推到头顶，子弹只贴着 `aimMaxAngle` 射出；改回 `false` 后准星在正上方/正下方也能直着打。
+- **怎么反着验玩家子弹对象池**——长时间连射，观察 Hierarchy 里 `BulletPool` 下失活子弹数量与 `CreatedBullets` 在达到峰值后不再持续上涨；或临时让 `BulletPool.Rent` 跳过复用分支直接 `Instantiate`，`CreatedBullets` 会随每次开火增长（验后还原）。
 - **怎么反着验事件解耦**——临时注释掉 `MuzzlePoint.cs:66` 那行 `_controller.Fired += HandleFired;`，Play 里开枪不再有火光（子弹照常出），说明火光确实走事件而不是直接调用；还原。
 - **怎么反着验输入表**——把 `input.json` 的 `attack` 从 `"leftButton"` 改成 `"rightButton"`，Play 里左键不再连射、按住右键才连射（右键按下的同时也会切换准星显隐），说明键位确实是表在覆盖 Input Actions 的绑定；改回。
 - **最近一次通过（2026-11-13）**——用户实测：`moveSpeed` 改 50 后角色明显变快，确证 `Resources.Load` 在运行时可用（不是只在编辑器里对）；已改回 5，`verify-content.ps1` 仍 PASS。
@@ -139,6 +142,7 @@ Unity 侧（脚本跑不了的）：
 - 敌人 AI 是「直线追」：没有寻路、不会绕障、不会跳平台；两种敌人各只有一套参数，还不能按关卡配置不同强度的同类敌人。
 - 区域刷怪是简单规则：地图只按横向等分（`spawn.json` 默认 4 区），开局 `initialEnemyRegions`（默认 `[1, 3]`，即第 2、4 区）各刷一波初始敌人，其余区域（默认第 1、3 区）进入并连续停留 0.6 秒刷一波（2~3 近战 + 1~2 远程）；每个区域的第一波一局只刷一次，刷过（含初始）后返回不再刷；第一波被清空后隔 1.5 秒在玩家当时所在区域、当前相机画面窗口内、玩家周围 `followUpSpawnRadius` 内追加一波，追加波清空后再追加一波，每个第一波链共追加 2 波；多个波次清空各排各的倒计时，可能叠加；没有同时存活上限，也没有清场/按区域重置机制。追加波的画面限制依赖运行时存在可用相机；极端配置（区域与画面无交集等）下会退回区域/候选点，不能同时满足全部限制。初始敌人同样先播 `Revive` 再进入 AI。刷出的敌人不限制在本区域内；场景里不再预摆敌人，手动拖到 `Enemies` 下的实例会和动态刷出的混在一起。
 - 敌人实例走 `EnemyPool` 对象池：死亡动画与 `deathDelay` 结束后失活回池、不销毁，刷怪时按预制体复用并重置状态；池里保留的历史峰值实例不会自动缩容/清理（场景卸载时随 `Enemies` 一起销毁）。
+- 玩家子弹走 `BulletPool` 对象池：命中和寿命耗尽后经 `Bullet.Finished` 失活回池、不销毁，池根节点 `BulletPool` 放在场景根下并随场景卸载销毁；池不自动缩容（保留历史峰值），首发射击才实例化，没有预热。敌方子弹仍直接 `Instantiate` / `Destroy`，不在池内。
 - 敌人打中玩家只播命中特效（玩家没有血量），近战扑击也没有击退。
 - 敌人已全部接 Spine 动画：近战用 ClanMelee（前摇/扑击/硬直共用 Attack_1，没有单独的扑击与受击动作），远程用 ClanRanged（Idle / Attack_Shoot_1~3 / Death；进入瞄准时按玩家方位三选一，Attack_Shoot_1/2/3 同时承担抬枪与开火后坐，没有单独的受击动作）；两种敌人刷新时都先播一次 Revive 再进入 AI。
 - 瞄准准星依赖鼠标指针（PC 可用）：移动端没有指针，准星会一直停在屏幕中心，等触屏输入一起做。

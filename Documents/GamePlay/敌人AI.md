@@ -184,6 +184,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 ## 7. 谁打谁：标签 + 接口
 
 - **阵营**：`BulletSide.Player` 的子弹只对 `Enemy` 标签生效；`BulletSide.Enemy` 的只对 `Player` 标签生效。两边共用同一个子弹预制体（`Assets/Prefabs/Bullet.prefab`），阵营只改「打哪个标签」和目标速度。
+- **对象池只作用于玩家子弹**：`PlayerController` 通过 `BulletPool` 复用玩家子弹，命中或寿命耗尽经 `Bullet.Finished` 回池失活；`RangedEnemy` 仍直接 `Instantiate` 并在 `Bullet.Finished` 无订阅者时照旧 `Destroy`，所以敌方子弹不进池。`BulletPool` 放在场景根节点 `BulletPool` 下，复用前由 `Bullet.ResetForReuse()` 清状态。
 - **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）和 `EnemyHealth`（敌人）都实现这个接口，所以子弹不需要知道打的是谁。
 - **标签名**：`GameTags.Enemy` / `GameTags.Player`，不散在代码里。
 - **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 计时，到点调用 `EnemyAgent.NotifyDeathFinished()` 通知对象池回收（失活放回队列，不销毁）；复用前由 `EnemyAgent.ResetForReuse()` 重置状态。三者职责分开，互不知道对方做什么。
@@ -204,6 +205,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 每个区域一局只刷一次，初始敌人区域用显式列表 | 用户补充规则：玩家经过且刷新过敌人的区域再次返回时不再刷新；部分区域开局就存在敌人，第 3 区改为玩家进入并连续停留满 0.6 秒后触发。用 `initialEnemyRegions`（0 开始下标，默认 `[1, 3]` 即第 2、4 区开局有敌人）控制哪些区域预刷初始波次，其余区域（默认第 1、3 区）进入停留触发；刷过的区域在 `EnemyWaveDirector` 里记为已消耗。相比起始下标，显式列表能表达「第 2、4 区初始、第 3 区触发」这种不连续组合；初始波次与进区域触发的波次共用同一套数量、落点和 `Revive` 流程，不额外维护「初始敌人」特殊路径 |
 | 清空后的追加波次独立倒计时，只追加两波 | 用户确认：每个区域第一波清空后等 1.5 秒在玩家当时所在区域追加一波，追加波清空后同样再追加一波，每个第一波链只追加两波（`followUpWaveCount=2`）；多个波次先后清空各排各的倒计时（用户选择「各排各的倒计时」）。时间和次数进 `spawn.json` 便于试玩；导演用波次列表轮询 `EnemyHealth.IsDead` 判定清空，不反向依赖视图销毁；刷怪目标在倒计时结束时按玩家当前 x 重新取区域，玩家不在活动范围内时退回该波原来所在区域。追加波还要在玩家周围且保证玩家当下能看到：倒计时结束时取 `Camera.main` 的可见世界矩形并向内缩 `viewportPaddingX/Y`，与玩家当前所在区域求交，再限制在玩家 `followUpSpawnRadius` 内；第一波保持原规则（整块区域随机），不受画面与半径限制 |
 | 敌人对象池复用，死亡不销毁 | 用户反馈刷怪卡顿掉帧，要求用对象池：`EnemyPool` 按预制体维护失活敌人队列，刷怪优先 `Rent` 复用并重置状态，队列为空才实例化；死亡动画 + `deathDelay` 播完由视图调用 `NotifyDeathFinished`，池 `Return` 失活入队。复用需要重置血量/碰撞体、刚体速度、朝向与视觉缩放、大脑与状态、Spine 动画轨道与闪色，分别落在 `EnemyHealth.ResetForPool`、`EnemyAgent.ResetForReuse`/`ResetBehavior`、视图 `HandleReused`；`Reused`/`DeathFinished` 事件保持视图与逻辑解耦 |
+| 玩家子弹也走对象池，敌方子弹暂不池化 | 连射时玩家子弹频繁生成与销毁，`BulletPool` 按预制体维护队列，`Rent` 优先复用并 `ResetForReuse`，子弹经 `Finished` 事件回池；敌方子弹单轮只有两发且冷却较长，暂不纳入池，保持 `RangedEnemy` 简单。`Bullet` 对无订阅者保留销毁兜底，因此两边共用同一预制体和脚本 |
 
 ## 9. 怎么加第三种敌人
 

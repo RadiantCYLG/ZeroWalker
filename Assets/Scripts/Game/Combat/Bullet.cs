@@ -8,8 +8,9 @@ namespace ZeroWalker.Combat
 {
     /// <summary>
     /// 直线飞行的子弹。
-    /// 使用 Trigger 触发器 + 连续碰撞检测，命中「这一发该打的标签」后立即销毁（玩家子弹打 Enemy、敌人子弹打 Player），其它一律穿过。
+    /// 使用 Trigger 触发器 + 连续碰撞检测，命中「这一发该打的标签」或寿命耗尽后结束（玩家子弹打 Enemy、敌人子弹打 Player），其它一律穿过。
     /// 支持三种外观：普通子弹（保持原画颜色）、特殊子弹（OnAttack 事件射出，换用白色弹体并染成高亮色）与敌方子弹（圆形白色弹体染成红色）。
+    /// 玩家子弹由 <see cref="BulletPool"/> 复用：结束时广播 <see cref="Finished"/> 交给池回收，未订阅者（如敌方子弹）仍直接销毁。
     /// 速度/存活时间/伤害/颜色等数值来自 Content/data/bullet.json。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
@@ -29,9 +30,11 @@ namespace ZeroWalker.Combat
         private Rigidbody2D _body;
         private SpriteRenderer _renderer;
         private Sprite _normalSprite;
+        private Color _baseColor = Color.white;
         private Vector3 _baseScale;
         private Vector2 _direction;
         private float _speed;
+        private float _remainingLife;
         private bool _launched;
         private string _targetTag = GameTags.Enemy;
         private BulletSide _side = BulletSide.Player;
@@ -45,6 +48,12 @@ namespace ZeroWalker.Combat
         /// <summary>发射后广播本发子弹的着色；飞行光效、音效等表现订阅。</summary>
         public event Action<Color> Launched;
 
+        /// <summary>
+        /// 子弹寿命耗尽或命中目标、结束飞行时广播。
+        /// 对象池订阅后把子弹失活入队复用；没有订阅者时（如敌方子弹）在 <see cref="Finish"/> 中直接销毁。
+        /// </summary>
+        public event Action<Bullet> Finished;
+
         /// <summary>子弹可调数值（来自 Content/data/bullet.json）。</summary>
         private BulletTuning Tuning
         {
@@ -57,9 +66,41 @@ namespace ZeroWalker.Combat
             _renderer = GetComponent<SpriteRenderer>();
 
             if (_renderer != null)
+            {
                 _normalSprite = _renderer.sprite;
+                _baseColor = _renderer.color;
+            }
 
             _baseScale = transform.localScale;
+        }
+
+        /// <summary>
+        /// 清空上一发留下的运行状态，供对象池复用前调用。
+        /// 调用后子弹处于未发射状态：速度归零、外观恢复预制体原始贴图/颜色/缩放，等待下一次 Launch。
+        /// </summary>
+        public void ResetForReuse()
+        {
+            _launched = false;
+            _remainingLife = 0f;
+            _direction = Vector2.zero;
+            _speed = 0f;
+            _side = BulletSide.Player;
+            _targetTag = GameTags.Enemy;
+            ShotColor = Color.white;
+
+            if (_body != null)
+            {
+                _body.velocity = Vector2.zero;
+                _body.angularVelocity = 0f;
+            }
+
+            if (_renderer != null)
+            {
+                if (_normalSprite != null) _renderer.sprite = _normalSprite;
+                _renderer.color = _baseColor;
+            }
+
+            transform.localScale = _baseScale;
         }
 
         /// <summary>
@@ -77,6 +118,7 @@ namespace ZeroWalker.Combat
 
             // 单发覆盖只影响这一发，不回写共享的内容表
             _speed = speedOverride > 0f ? speedOverride : Tuning.speed;
+            _remainingLife = Tuning.lifeTime;
 
             ApplyVisual(special);
 
@@ -87,7 +129,35 @@ namespace ZeroWalker.Combat
             _body.velocity = _direction * _speed;
 
             Launched?.Invoke(ShotColor);
-            Destroy(gameObject, Tuning.lifeTime);
+        }
+
+        private void Update()
+        {
+            if (!_launched) return;
+
+            _remainingLife -= Time.deltaTime;
+            if (_remainingLife <= 0f) Finish();
+        }
+
+        /// <summary>
+        /// 结束这一发：先停住并置为未发射，再交给对象池回收；没有回收订阅者时销毁物体。
+        /// </summary>
+        private void Finish()
+        {
+            if (!_launched) return;
+
+            _launched = false;
+            _remainingLife = 0f;
+            if (_body != null) _body.velocity = Vector2.zero;
+
+            var handler = Finished;
+            if (handler != null)
+            {
+                handler(this);
+                return;
+            }
+
+            Destroy(gameObject);
         }
 
         private void ApplyVisual(bool special)
@@ -130,7 +200,7 @@ namespace ZeroWalker.Combat
             var damageable = other.GetComponentInParent<IDamageable>();
             if (damageable != null) damageable.TakeDamage(Tuning.damage);
 
-            Destroy(gameObject);
+            Finish();
         }
 
         /// <summary>在命中点生成击中特效（只对可击中的目标生效）。</summary>

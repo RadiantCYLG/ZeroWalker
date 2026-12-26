@@ -49,6 +49,9 @@ namespace ZeroWalker.Player
 
         private PlayerTuning _tuning;
 
+        /// <summary>玩家子弹对象池（运行时创建，池根节点放在场景根下）。</summary>
+        private BulletPool _bulletPool;
+
         /// <summary>瞄准用的主相机（懒取，见 TryGetAimDirection）。</summary>
         private Camera _camera;
 
@@ -98,6 +101,12 @@ namespace ZeroWalker.Player
         /// <summary>本次运行累计射出的子弹数（便于调试、UI 或音效统计）。</summary>
         public int ShotCount { get; private set; }
 
+        /// <summary>玩家子弹池中当前可复用的失活子弹数量（只读，便于调试观察）。</summary>
+        public int PooledBullets => _bulletPool != null ? _bulletPool.AvailableCount : 0;
+
+        /// <summary>玩家子弹池实际创建的实例总数（含飞行中的与池中的，只读）。</summary>
+        public int CreatedBullets => _bulletPool != null ? _bulletPool.CreatedCount : 0;
+
         /// <summary>
         /// 开火后广播：朝向 + 这一发的颜色。
         /// 枪口火光、音效、震动等表现订阅它；控制器本身不直接改任何表现状态，
@@ -132,6 +141,12 @@ namespace ZeroWalker.Player
                 visualRoot = animationPlayer.transform;
 
             _dashCooldown.Configure(Tuning.dashCooldown);
+
+            // 子弹池根节点不挂在玩家身下，避免复用的子弹跟着玩家移动；随当前场景一起销毁。
+            if (bulletPrefab != null)
+            {
+                _bulletPool = new BulletPool(new GameObject("BulletPool").transform);
+            }
 
             IdleState = new PlayerIdleState(this, _machine);
             MoveState = new PlayerMoveState(this, _machine);
@@ -297,7 +312,7 @@ namespace ZeroWalker.Player
 
         private void Fire(bool special)
         {
-            if (bulletPrefab == null || muzzle == null) return;
+            if (bulletPrefab == null || muzzle == null || _bulletPool == null) return;
 
             // 默认朝面对的方向平射；瞄准模式开启时改为朝准星指的那个世界点。
             // 枪口朝向（MuzzlePoint）也用同一个方向，所以枪管和弹道始终一致。
@@ -308,7 +323,9 @@ namespace ZeroWalker.Player
                 FaceTo(aim.x);
             }
 
-            var bullet = Instantiate(bulletPrefab, muzzle.WorldPosition, Quaternion.identity);
+            var bullet = _bulletPool.Rent(bulletPrefab, muzzle.WorldPosition, Quaternion.identity);
+            if (bullet == null) return;
+
             bullet.Launch(direction, BulletSide.Player, special);
             ShotCount++;
 
