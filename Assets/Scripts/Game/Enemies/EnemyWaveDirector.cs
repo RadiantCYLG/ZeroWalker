@@ -16,7 +16,9 @@ namespace ZeroWalker.Enemies
     /// 每个区域的第一波被全部消灭后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
     /// 追加波只落在当前相机画面窗口内、离玩家不超过 followUpSpawnRadius 的当前区域内，保证玩家能看到刷新；
     /// 每清空一波独立排一个倒计时，追加的最后一波清完后不再继续。
-    /// 敌人预制体按 assets.json 登记的路径动态加载。挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
+    /// 敌人预制体按 assets.json 登记的路径动态加载；刷怪走 EnemyPool 对象池，
+    /// 死亡动画播完的敌人回收到池里失活，下一波优先复用并重置状态，避免反复 Instantiate 造成卡顿。
+    /// 挂在场景的 Enemies 物体上，刷出的敌人作为它的子物体。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class EnemyWaveDirector : MonoBehaviour
@@ -29,6 +31,7 @@ namespace ZeroWalker.Enemies
 
         private GameObject _meleePrefab;
         private GameObject _rangedPrefab;
+        private EnemyPool _pool;
         private float[] _regionMinX;
         private float[] _regionMaxX;
         private bool[] _regionSpawned;
@@ -75,6 +78,12 @@ namespace ZeroWalker.Enemies
         /// <summary>正在等待间隔倒计时、还没刷出的追加波次数。</summary>
         public int PendingWaveCount => _pendingWaves.Count;
 
+        /// <summary>对象池里当前可复用的失活敌人数。</summary>
+        public int PooledEnemies => _pool != null ? _pool.AvailableCount : 0;
+
+        /// <summary>对象池实际创建过的敌人实例总数（含正在使用与池中的）。</summary>
+        public int CreatedEnemies => _pool != null ? _pool.CreatedCount : 0;
+
         private void Start()
         {
             var arena = FindObjectOfType<ArenaBounds>();
@@ -116,6 +125,7 @@ namespace ZeroWalker.Enemies
                 return;
             }
 
+            _pool = new EnemyPool(transform);
             _ready = true;
 
             var initialRegions = content.spawn.initialEnemyRegions;
@@ -285,8 +295,11 @@ namespace ZeroWalker.Enemies
 
             _wavePoints.Add(point);
             var position = new Vector3(point.x, point.y, transform.position.z);
-            var instance = Instantiate(prefab, position, Quaternion.identity, transform);
-            var health = instance.GetComponent<EnemyHealth>();
+            var enemy = _pool.Rent(prefab, position);
+            if (enemy == null)
+                return;
+
+            var health = enemy.GetComponent<EnemyHealth>();
             if (health != null)
                 enemies.Add(health);
             _spawnedEnemies++;

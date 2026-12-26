@@ -16,7 +16,7 @@ ZeroWalker 内容数据说明
   input.json      玩家键位表
   muzzle.json     枪口位置的兜底参数
   player.json     玩家移动、冲刺、近战与瞄准的可调数值
-  spawn.json      区域划分与波次刷怪的规则
+  spawn.json      区域划分与波次刷怪的规则（敌人实例由 EnemyPool 对象池复用）
   target.json     可被击中的靶子的数值
   ui.json         屏幕 UI 的尺寸参数
 
@@ -62,7 +62,7 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       idle                待机动画名（攻击播完后回到它）
       move                移动动画名（巡逻与追击共用；播放速度由 animation.json 的 meleeMoveTimeScale 控制）
       attack              攻击动画名（从前摇开始播放，覆盖扑击与硬直）
-      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
+      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟回收进对象池，失活保留、不销毁）
       revive              刚刷新时播放的复活动画名；没播完不会执行 AI 移动与攻击
   rangedEnemy           远程敌人（ClanRanged 骨架）的 Spine 资源 key
     prefab              远程敌人预制体相对 Assets/Resources 的路径（不带 .prefab），运行时刷怪从这里加载
@@ -72,7 +72,7 @@ assets.json —— 资源 key 登记表（Spine 骨骼名、动画名、事件�
       shootUp             玩家在正上方（或靠近正上方）时的开火动画名（瞄准时起播一次，自带抬枪）
       shootSide           其余方位时的开火动画名（瞄准时起播一次，自带抬枪）
       shootDown           玩家在正下方（或靠近正下方）时的开火动画名（瞄准时起播一次，自带抬枪）
-      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟销毁）
+      die                 死亡动画名（播完后按 enemies.json 的 deathDelay 延迟回收进对象池，失活保留、不销毁）
       revive              刚刷新时播放的复活动画名；没播完不会执行 AI 瞄准与开火
                          方位阈值见 animation.json 的 rangedVerticalAimAngle；开火时子弹从枪口出膛，开火动画播完回待机
 
@@ -138,7 +138,7 @@ enemies.json —— 两种敌人的属性数值
 作用：控制近战敌人（巡逻/追击/扑击）与远程敌人（瞄准/开火）的血量、速度、视野、攻击节奏和受击表现。
   hitColor               受击闪色（RGBA，各通道 0–1）
   hitFlashDuration       受击闪色持续时间（秒）
-  deathDelay             死亡后延迟多久销毁（秒）
+  deathDelay             死亡后延迟多久回收进对象池（秒；回收后实例失活保留，再次刷新时重置状态并重播 Revive）
   melee                  近战型敌人：巡逻 → 追击 → 前摇 → 扑击 → 硬直
     maxHealth              血量
     patrolSpeed            巡逻速度（米/秒，只沿水平方向）
@@ -216,6 +216,9 @@ spawn.json —— 区域划分与波次刷怪的规则
       不超过 followUpSpawnRadius；第一波不受画面与周围半径限制，仍按所在区域随机。
       每清空一波独立排一个倒计时，多个第一波先后被清空会各自追加，不互相覆盖。
       敌人预制体路径登记在 assets.json 的 meleeEnemy.prefab / rangedEnemy.prefab。
+      敌人实例由 EnemyPool 对象池管理：死亡动画与 deathDelay 播完后放回池队列并失活，不销毁；
+      下次刷怪优先从池队列复用同预制体实例（重置血量、大脑、朝向、动画、闪色等状态后重新播 Revive），
+      队列为空时才重新实例化。
   regionCount     整张地图横向等分成多少个区域（整数，至少 1；默认 4）
   initialEnemyRegions 开局就存在敌人的区域下标列表（0 开始的整数数组，从左到右；
                   默认 [1, 3]：第 2、4 区开局有敌人，第 1、3 区由玩家进入停留触发；

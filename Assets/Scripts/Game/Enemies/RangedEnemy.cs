@@ -57,9 +57,8 @@ namespace ZeroWalker.Enemies
                 skeletonAnimation = GetComponentInChildren<SkeletonAnimation>();
         }
 
-        protected override void Start()
+        protected override void ResetBehavior()
         {
-            base.Start();
             _brain = new RangedEnemyBrain(ContentLoader.Current.enemies.ranged);
         }
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
@@ -22,20 +23,31 @@ namespace ZeroWalker.Enemies
         private Rigidbody2D _body;
         private EnemyHealth _health;
         private PlayerController _player;
+        private Vector3 _initialVisualScale;
+        private float _reviveDuration;
         private float _reviveRemaining;
 
         protected Rigidbody2D Body => _body;
         protected EnemyHealth Health => _health;
         protected PlayerController Player => _player;
 
-        /// <summary>场景里所有还活着的敌人（死亡会关闭组件，这里仍保留引用直到销毁）。</summary>
+        /// <summary>场景里所有敌人（含已死与对象池里未激活的实例；遍历时按 isActiveAndEnabled 过滤）。</summary>
         protected static IReadOnlyList<EnemyAgent> ActiveAgents => Active;
 
-        /// <summary>刚刷新出来的敌人还在播复活动画时返回 true，期间不跑 AI、不移动。</summary>
+        /// <summary>刚刷新出来或从对象池复用时还在播复活动画，期间不跑 AI、不移动。</summary>
         public bool IsReviving { get; private set; }
 
         /// <summary>子类从内容表取出自己的复活动画名。</summary>
         protected abstract string ReviveAnimationName { get; }
+
+        /// <summary>对象池复用完成、所有逻辑状态已重置后触发；视图据此清掉旧表现并重播 Revive。</summary>
+        public event Action Reused;
+
+        /// <summary>死亡动作与延迟播放完毕，对象池可把该敌人回收时触发。</summary>
+        public event Action<EnemyAgent> DeathFinished;
+
+        /// <summary>子类重建自己的大脑并清空上一轮运行期状态；首次 Start 与对象池复用时都会调用。</summary>
+        protected abstract void ResetBehavior();
 
         protected virtual void Awake()
         {
@@ -53,6 +65,7 @@ namespace ZeroWalker.Enemies
             if (visual == null)
                 visual = transform;
 
+            _initialVisualScale = visual.localScale;
             Active.Add(this);
         }
 
@@ -64,9 +77,38 @@ namespace ZeroWalker.Enemies
         protected virtual void Start()
         {
             _player = FindObjectOfType<PlayerController>();
-            _reviveRemaining = ResolveReviveDuration();
-            if (_reviveRemaining <= 0f)
-                IsReviving = false;
+            _reviveDuration = ResolveReviveDuration();
+            _reviveRemaining = _reviveDuration;
+            IsReviving = _reviveRemaining > 0f;
+            ResetBehavior();
+        }
+
+        /// <summary>
+        /// 把对象池里取出的旧实例恢复到新刷出时的逻辑状态：补满血、恢复碰撞、重置刚体与朝向、
+        /// 重建大脑并重新开始复活等待。调用前物体须已激活且坐标已放到新落点。
+        /// </summary>
+        public void ResetForReuse()
+        {
+            _health.ResetForPool();
+
+            _body.velocity = Vector2.zero;
+            _body.angularVelocity = 0f;
+            if (visual != null)
+                visual.localScale = _initialVisualScale;
+
+            _reviveRemaining = _reviveDuration;
+            IsReviving = _reviveRemaining > 0f;
+            ResetBehavior();
+
+            // 死亡时 HandleDied 关掉了本组件，重新启用后 OnEnable 会重新订阅血量事件
+            enabled = true;
+            Reused?.Invoke();
+        }
+
+        /// <summary>由视图在死亡动画与延迟结束后调用，通知对象池回收。</summary>
+        public void NotifyDeathFinished()
+        {
+            DeathFinished?.Invoke(this);
         }
 
         private void Update()
@@ -180,7 +222,7 @@ namespace ZeroWalker.Enemies
         /// <summary>场景视图调试：画「敌人→玩家」的检测射线，颜色区分是否在发现半径内。</summary>
         protected static void DrawDebugDetectionRay(Vector3 origin, float detectRadius, Color inRangeColor, Color outOfRangeColor)
         {
-            var player = Object.FindObjectOfType<PlayerController>();
+            var player = UnityEngine.Object.FindObjectOfType<PlayerController>();
             if (player == null)
                 return;
 

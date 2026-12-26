@@ -31,6 +31,7 @@ namespace ZeroWalker.Enemies
         private Spine.AnimationState _subscribedState;
         private Color _baseColor = Color.white;
         private float _flashTimer;
+        private float _deathTimer;
         private bool _dead;
         private bool _returnToIdle;
         private string _currentAnimation;
@@ -78,7 +79,10 @@ namespace ZeroWalker.Enemies
         private void OnEnable()
         {
             if (_enemy != null)
+            {
                 _enemy.StateChanged += HandleStateChanged;
+                _enemy.Reused += HandleReused;
+            }
 
             if (_health != null)
             {
@@ -90,7 +94,10 @@ namespace ZeroWalker.Enemies
         private void OnDisable()
         {
             if (_enemy != null)
+            {
                 _enemy.StateChanged -= HandleStateChanged;
+                _enemy.Reused -= HandleReused;
+            }
 
             if (_health != null)
             {
@@ -110,6 +117,22 @@ namespace ZeroWalker.Enemies
 
         private void Update()
         {
+            if (_dead)
+            {
+                // 死亡动画 + deathDelay 播完后通知对象池回收，不再销毁物体
+                if (_deathTimer <= 0f)
+                    return;
+
+                _deathTimer -= Time.deltaTime;
+                if (_deathTimer > 0f)
+                    return;
+
+                _deathTimer = 0f;
+                if (_enemy != null)
+                    _enemy.NotifyDeathFinished();
+                return;
+            }
+
             if (_returnToIdle)
             {
                 _returnToIdle = false;
@@ -125,6 +148,35 @@ namespace ZeroWalker.Enemies
                 return;
 
             RestoreColor();
+        }
+
+        /// <summary>对象池复用：清掉上一轮的死亡/闪色/动画状态，按复活动画重新开始这一段生命周期。</summary>
+        private void HandleReused()
+        {
+            _dead = false;
+            _flashTimer = 0f;
+            _deathTimer = 0f;
+            _returnToIdle = false;
+            _currentAnimation = null;
+            _currentLoop = false;
+
+            if (skeletonAnimation != null)
+            {
+                var state = skeletonAnimation.AnimationState;
+                if (state != null)
+                    state.ClearTracks();
+
+                var skeleton = skeletonAnimation.Skeleton;
+                if (skeleton != null)
+                    skeleton.SetToSetupPose();
+            }
+
+            RestoreColor();
+
+            if (_enemy != null && _enemy.IsReviving)
+                Play(_animations.revive, false, 1f);
+            else
+                ApplyState(_enemy != null ? _enemy.State : RangedEnemyState.Scan);
         }
 
         private void HandleStateChanged(RangedEnemyState state)
@@ -237,7 +289,8 @@ namespace ZeroWalker.Enemies
                 }
             }
 
-            Destroy(gameObject, duration + _deathDelay);
+            // 物体不销毁：等死亡动画和延迟播完后由 Update 通知对象池回收
+            _deathTimer = duration + _deathDelay;
         }
 
         private void Play(string animationName, bool loop, float timeScale)

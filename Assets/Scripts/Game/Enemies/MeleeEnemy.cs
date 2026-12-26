@@ -32,10 +32,8 @@ namespace ZeroWalker.Enemies
             StateChanged?.Invoke(State);
         }
 
-        protected override void Start()
+        protected override void ResetBehavior()
         {
-            base.Start();
-
             // 巡逻路径以出生点为中心，所以把出生时的 x 当原点交给大脑
             _brain = new MeleeEnemyBrain(ContentLoader.Current.enemies.melee, transform.position.x);
             _lastState = _brain.State;

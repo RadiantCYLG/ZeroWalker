@@ -10,9 +10,9 @@
 | 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
 | 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发），整轮打完再冷却，重复 | 2 |
 
-两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。
+两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。玩家目前**没有血量**：敌人打中玩家只播命中特效（见「已知限制」）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。
 
-生成方式：两种敌人是 **`Assets/Resources/Prefabs/Enemies/`** 下的预制体（`MeleeEnemy.prefab`、`RangedEnemy.prefab`），路径登记在 `assets.json` 的 `meleeEnemy.prefab` / `rangedEnemy.prefab`；运行时由 `EnemyWaveDirector` 走 `ContentLoader.LoadPrefab`（即 `Resources.Load`）动态加载，**场景里不再预摆敌人**。预制体由 Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）重建：近战使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；菜单同时清掉 `Enemies` 下旧的手摆实例、确保 `Enemies` 挂了 `EnemyWaveDirector`，并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
+生成方式：两种敌人是 **`Assets/Resources/Prefabs/Enemies/`** 下的预制体（`MeleeEnemy.prefab`、`RangedEnemy.prefab`），路径登记在 `assets.json` 的 `meleeEnemy.prefab` / `rangedEnemy.prefab`；运行时由 `EnemyWaveDirector` 走 `ContentLoader.LoadPrefab`（即 `Resources.Load`）动态加载并经 `EnemyPool` 对象池复用，**场景里不再预摆敌人**。预制体由 Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）重建：近战使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；菜单同时清掉 `Enemies` 下旧的手摆实例、确保 `Enemies` 挂了 `EnemyWaveDirector`，并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
 
 ### 区域刷怪（`EnemyWaveDirector` + `spawn.json`）
 
@@ -21,9 +21,9 @@
 - **什么时候刷**：初始没有敌人的区域，在玩家位于其中时累计停留时间；连续待满 `enterDelay`（默认 **0.6 秒**）就在该区域刷一波。计时中途离开该区域会清零。**每个区域一局只刷一次**：已经刷过敌人的区域（含开局的初始区域）再次进入或返回时不会刷新，只在没刷过的区域重新计时。
 - **清空后的追加波次**：每个区域的「第一波」（无论是开局的初始波，还是进入区域停留触发的那一波）被全部消灭后，`EnemyWaveDirector` 排一个 `nextWaveDelay`（默认 **1.5 秒**）的倒计时；倒计时结束时在**玩家当时所在区域**、当前相机画面窗口内、离玩家不超过 `followUpSpawnRadius`（默认 **5**）的随机位置再刷一波（数量与 `Revive` 规则同第一波；画面边缘按 `viewportPaddingX/Y` 向内缩进）。这一波被全部消灭后再等 1.5 秒在玩家当时所在区域按同样限制刷下一波；每个区域的第一波最多追加 `followUpWaveCount`（默认 **2**）波，追加的最后一波被清空后不再继续。每个被清空的波次各排各的倒计时，多个区域的第一波先后被清空会独立追加，不互相覆盖。导演组件按波记录生成的 `EnemyHealth`，波内所有敌人 `IsDead` 后判定为清空。
 - **刷什么、刷在哪**：每波先随机 `meleeMin~meleeMax`（默认 2~3）名近战，再随机 `rangedMin~rangedMax`（默认 1~2）名远程。第一波的落点在该区域横向范围内均匀随机，纵向在活动范围 `arena.json` 的 `minY~maxY` 内均匀随机；追加波的落点再与当前相机可见矩形求交（左右各缩 `viewportPaddingX`、上下各缩 `viewportPaddingY`，默认 0.8/1.0），并要求在玩家 `followUpSpawnRadius`（默认 5，0 表示不限制）半径内，保证刷出的敌人出现在画面窗口中。两种波次都尽量避开玩家 `playerSafeRadius`、彼此保持 `minSpawnSpacing`，区域/活动范围边缘留 `spawnPaddingX/Y`；找不到满足条件的点时退回本次已抽到的候选点，不会卡住不刷（区域太窄时退到区域中心；边距把可见交集挤没时退回不带边距的区域与画面交集；没有可用相机时追加波只按玩家周围与区域刷新）。
-- **怎么生成**：逐个 `ContentLoader.LoadPrefab(assets.json 的 prefab 路径)` 实例化到 `Enemies` 下，设世界坐标；敌人 `Awake` 会把 `IsReviving` 置为 true，`EnemyAgent.Start` 用 Spine 骨架查出 `assets.json` 登记的 `revive` 动画时长（取不到时按 0 处理并报错），期间 `FixedUpdate` 不跑大脑、视图在 `Start` 播 `Revive`；时长到后 `OnReviveFinished` 广播一次 `StateChanged`，大脑从初始状态（近战 `Patrol`、远程 `Scan`）开始跑，视图切回对应动画。死亡后销毁由既有视图逻辑负责，不会复活。
+- **怎么生成与回收**：`EnemyWaveDirector` 每次刷怪向 `EnemyPool` 取对象（`EnemyPool.Rent`）：对应预制体的池队列里有失活实例就直接激活复用并调用 `EnemyAgent.ResetForReuse()` 重置状态，队列为空才 `ContentLoader.LoadPrefab(assets.json 的 prefab 路径)` 实例化到 `Enemies` 下。无论新实例还是复用实例，都会把 `IsReviving` 置为 true，由 Spine 骨架查出 `assets.json` 登记的 `revive` 动画时长（取不到时按 0 处理并报错），期间 `FixedUpdate` 不跑大脑、视图播 `Revive`；时长到后 `OnReviveFinished` 广播一次 `StateChanged`，大脑从初始状态（近战 `Patrol`、远程 `Scan`）开始跑。敌人死亡并播完死亡动画与 `deathDelay` 后，视图调用 `EnemyAgent.NotifyDeathFinished()`，对象池把物体失活并放回对应预制体的队列；下次复用时重新启用碰撞体、重置血量和大脑、清空动画轨道与闪色并重播 `Revive`，不再销毁物体。
 - **Scene 视图辅助**：选中 `Enemies` 时 Gizmos 画出各区域边界（Gizmos 开关打开才可见）。
-- **为什么不需要在场景里摆敌人**：场景只保留 `Enemies` 容器和导演组件；每波敌人从 Resources 预制体实例化，场景文件里不再有 `PrefabInstance` 覆盖，也不会因为场景里预摆的敌人干扰区域刷怪。
+- **为什么不需要在场景里摆敌人**：场景只保留 `Enemies` 容器和导演组件；每波敌人从对象池取（首次不够才从 Resources 预制体实例化），场景文件里不再有 `PrefabInstance` 覆盖，也不会因为场景里预摆的敌人干扰区域刷怪。
 
 ## 2. 分两层：大脑只管想，组件只管做
 
@@ -43,9 +43,9 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **大脑**（`Assets/Scripts/Core/Ai/MeleeEnemyBrain.cs`、`RangedEnemyBrain.cs`）：不 `using UnityEngine`，不知道刚体、动画、预制体存在，只回答「这一帧想干什么」。
 - **落地**（`Assets/Scripts/Game/Enemies/`）：每物理帧采一份 `EnemySenses` 喂给大脑，拿到 `EnemyIntent` 后落实成引擎动作。
 - 这样拆的好处：行为可以脱离 Unity 推演（给一串 senses 就能测状态迁移）；换表现（换成 Spine 动画、换贴图）不用动状态机；调参只动 JSON。
-- **近战表现**（`Assets/Scripts/Game/Enemies/MeleeEnemyView.cs`）：只订阅 `MeleeEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`，不反向改逻辑。动画映射——`Patrol`/`Chase` 播 `Run`（循环，速度倍率取 `animation.json` 的 `meleeMoveTimeScale`，默认 0.6 放慢慢走）；`Windup` 起播 `Attack_1`（不循环，扑击与硬直期间沿用同一段）；攻击播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。动画名登记在 `assets.json` 的 `meleeEnemy.animations`。
-- **远程表现**（`Assets/Scripts/Game/Enemies/RangedEnemyView.cs`）：只订阅 `RangedEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`。动画映射——`Scan`/`Cooldown` 播 `Idle`；`Aim` 按进入该状态时玩家相对敌人的方位起播 `Attack_Shoot_1`（正上/近正上，`shootUp`）、`Attack_Shoot_2`（其余方位，`shootSide`）或 `Attack_Shoot_3`（正下/近正下，`shootDown`）之一一次（三套动作都自带抬枪前摇，覆盖瞄准与整轮连发，播完回 `Idle`）；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 后销毁。方位判定：玩家相对位置与正上/正下方的夹角不超过 `animation.json` 的 `rangedVerticalAimAngle`（默认 45°）时，按玩家在敌人上方还是下方选上/下，其余选侧面；整个瞄准与连发沿用这一次选定的动画，下次进入 `Aim` 重新判定。动画名登记在 `assets.json` 的 `rangedEnemy.animations`，子弹出膛点取骨架里的 `rangedEnemy.muzzleBone`。`ClanRanged` 美术默认朝左，预制体与菜单生成时用 `SkeletonAnimation.initialFlipX = true` 校正，之后仍由 `EnemyAgent` 的 `visual.localScale.x` 翻面朝向玩家。敌方子弹用圆形白片染红（`bullet.json` 的 `enemyColor`/`enemyScale`），光晕与拖尾按 `effects.json` 的 `enemy*` 参数调淡。
-- **刷新复活门控**（`EnemyAgent` + 两个视图）：敌人刚实例化时 `IsReviving = true`；`EnemyAgent.Start` 从 Spine 骨架取 `assets.json` 中 `meleeEnemy.animations.revive` / `rangedEnemy.animations.revive` 登记的动画时长（默认都是 `Revive`），在 `Update` 里倒计时。这期间 `FixedUpdate` 不向大脑要意图（刚体速度保持 0），视图 `Start` 先播 `Revive` 且忽略中途播出的状态事件；倒计时结束调用 `OnReviveFinished` 广播 `StateChanged`，从这一刻起才进入原有 AI 循环。复活门控不写进 `Core/Ai`，状态机保持原样。
+- **近战表现**（`Assets/Scripts/Game/Enemies/MeleeEnemyView.cs`）：只订阅 `MeleeEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`，不反向改逻辑。动画映射——`Patrol`/`Chase` 播 `Run`（循环，速度倍率取 `animation.json` 的 `meleeMoveTimeScale`，默认 0.6 放慢慢走）；`Windup` 起播 `Attack_1`（不循环，扑击与硬直期间沿用同一段）；攻击播完回 `Idle`；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 计时后通知对象池回收（失活，不销毁）。动画名登记在 `assets.json` 的 `meleeEnemy.animations`。
+- **远程表现**（`Assets/Scripts/Game/Enemies/RangedEnemyView.cs`）：只订阅 `RangedEnemy.StateChanged` 与 `EnemyHealth.Damaged/Died`。动画映射——`Scan`/`Cooldown` 播 `Idle`；`Aim` 按进入该状态时玩家相对敌人的方位起播 `Attack_Shoot_1`（正上/近正上，`shootUp`）、`Attack_Shoot_2`（其余方位，`shootSide`）或 `Attack_Shoot_3`（正下/近正下，`shootDown`）之一一次（三套动作都自带抬枪前摇，覆盖瞄准与整轮连发，播完回 `Idle`）；受击整体染色到 `hitColor` 并计时恢复；死亡播 `Death`，按动画时长加 `deathDelay` 计时后通知对象池回收（失活，不销毁）。方位判定：玩家相对位置与正上/正下方的夹角不超过 `animation.json` 的 `rangedVerticalAimAngle`（默认 45°）时，按玩家在敌人上方还是下方选上/下，其余选侧面；整个瞄准与连发沿用这一次选定的动画，下次进入 `Aim` 重新判定。动画名登记在 `assets.json` 的 `rangedEnemy.animations`，子弹出膛点取骨架里的 `rangedEnemy.muzzleBone`。`ClanRanged` 美术默认朝左，预制体与菜单生成时用 `SkeletonAnimation.initialFlipX = true` 校正，之后仍由 `EnemyAgent` 的 `visual.localScale.x` 翻面朝向玩家。敌方子弹用圆形白片染红（`bullet.json` 的 `enemyColor`/`enemyScale`），光晕与拖尾按 `effects.json` 的 `enemy*` 参数调淡。
+- **刷新复活门控**（`EnemyAgent` + 两个视图）：敌人刚实例化时 `IsReviving = true`；`EnemyAgent.Start` 从 Spine 骨架取 `assets.json` 中 `meleeEnemy.animations.revive` / `rangedEnemy.animations.revive` 登记的动画时长（默认都是 `Revive`），在 `Update` 里倒计时。这期间 `FixedUpdate` 不向大脑要意图（刚体速度保持 0），视图 `Start` 先播 `Revive` 且忽略中途播出的状态事件；倒计时结束调用 `OnReviveFinished` 广播 `StateChanged`，从这一刻起才进入原有 AI 循环。复活门控不写进 `Core/Ai`，状态机保持原样。对象池复用时 `EnemyAgent.ResetForReuse()` 会重新启用碰撞体、清零刚体速度、还原视觉朝向与缩放、重置 `IsReviving` 并调用子类 `ResetBehavior()` 重建大脑，然后广播 `Reused` 让视图清空轨道、回到 setup pose、重置闪色并重新播 `Revive`。
 
 ## 3. 感知与意图的契约
 
@@ -186,7 +186,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **阵营**：`BulletSide.Player` 的子弹只对 `Enemy` 标签生效；`BulletSide.Enemy` 的只对 `Player` 标签生效。两边共用同一个子弹预制体（`Assets/Prefabs/Bullet.prefab`），阵营只改「打哪个标签」和目标速度。
 - **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）和 `EnemyHealth`（敌人）都实现这个接口，所以子弹不需要知道打的是谁。
 - **标签名**：`GameTags.Enemy` / `GameTags.Player`，不散在代码里。
-- **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 延迟销毁对象。三者职责分开，互不知道对方做什么。
+- **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 计时，到点调用 `EnemyAgent.NotifyDeathFinished()` 通知对象池回收（失活放回队列，不销毁）；复用前由 `EnemyAgent.ResetForReuse()` 重置状态。三者职责分开，互不知道对方做什么。
 - **受击闪色为什么不用 `SpriteFlash`**：那个组件是「一次性特效」，`Awake` 里就调用 `Hide()` 把渲染器关掉（枪口火光、命中火花本来就该从不可见开始）。挂到敌人身上，敌人一进 Play 就整块看不见。敌人的闪色是「闪一下再恢复」，所以两个敌人视图各自记一个计时器，直接改骨架颜色（`Skeleton.SetColor`），到点换回原色。
 
 ## 8. 为什么这么设计
@@ -203,12 +203,13 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 复活门控放 `EnemyAgent`，不进状态机 | 大脑只处理「感知→意图」，没有「还没出生/正在复活」的概念；在落地层用 `IsReviving` 倒计时挡住 `FixedUpdate`，播完再让大脑从初始状态跑，两种敌人状态机零改动。`Revive` 时长直接查 Spine 骨架，不新增一份「复活时长」数值，改动画即改时长 |
 | 每个区域一局只刷一次，初始敌人区域用显式列表 | 用户补充规则：玩家经过且刷新过敌人的区域再次返回时不再刷新；部分区域开局就存在敌人，第 3 区改为玩家进入并连续停留满 0.6 秒后触发。用 `initialEnemyRegions`（0 开始下标，默认 `[1, 3]` 即第 2、4 区开局有敌人）控制哪些区域预刷初始波次，其余区域（默认第 1、3 区）进入停留触发；刷过的区域在 `EnemyWaveDirector` 里记为已消耗。相比起始下标，显式列表能表达「第 2、4 区初始、第 3 区触发」这种不连续组合；初始波次与进区域触发的波次共用同一套数量、落点和 `Revive` 流程，不额外维护「初始敌人」特殊路径 |
 | 清空后的追加波次独立倒计时，只追加两波 | 用户确认：每个区域第一波清空后等 1.5 秒在玩家当时所在区域追加一波，追加波清空后同样再追加一波，每个第一波链只追加两波（`followUpWaveCount=2`）；多个波次先后清空各排各的倒计时（用户选择「各排各的倒计时」）。时间和次数进 `spawn.json` 便于试玩；导演用波次列表轮询 `EnemyHealth.IsDead` 判定清空，不反向依赖视图销毁；刷怪目标在倒计时结束时按玩家当前 x 重新取区域，玩家不在活动范围内时退回该波原来所在区域。追加波还要在玩家周围且保证玩家当下能看到：倒计时结束时取 `Camera.main` 的可见世界矩形并向内缩 `viewportPaddingX/Y`，与玩家当前所在区域求交，再限制在玩家 `followUpSpawnRadius` 内；第一波保持原规则（整块区域随机），不受画面与半径限制 |
+| 敌人对象池复用，死亡不销毁 | 用户反馈刷怪卡顿掉帧，要求用对象池：`EnemyPool` 按预制体维护失活敌人队列，刷怪优先 `Rent` 复用并重置状态，队列为空才实例化；死亡动画 + `deathDelay` 播完由视图调用 `NotifyDeathFinished`，池 `Return` 失活入队。复用需要重置血量/碰撞体、刚体速度、朝向与视觉缩放、大脑与状态、Spine 动画轨道与闪色，分别落在 `EnemyHealth.ResetForPool`、`EnemyAgent.ResetForReuse`/`ResetBehavior`、视图 `HandleReused`；`Reused`/`DeathFinished` 事件保持视图与逻辑解耦 |
 
 ## 9. 怎么加第三种敌人
 
 1. 在 `Assets/Scripts/Core/Ai/` 写一个 `XxxEnemyBrain`：构造拿 `XxxEnemyTuning`，`Tick(float dt, EnemySenses senses)` 返回 `EnemyIntent`。只算「想干什么」。
 2. 在 `Core/Model/EnemyTuning.cs` 加 `XxxEnemyTuning` 字段与 `Validate` 检查，`enemies.json` 加同名段，`tools/verify-content.ps1` 的 schema 与区间检查同步加。
-3. 在 `Assets/Scripts/Game/Enemies/` 写 `XxxEnemy : EnemyAgent`：`Start` 里 `new XxxEnemyBrain(...)`，`FixedUpdate` 里 `TryGetSenses` → `Tick` → `ApplyIntent`，需要的话落实 `Attack`/`Shoot`；override `ReviveAnimationName` 指向 `assets.json` 里登记的复活动画。预制体放到 `Assets/Resources/Prefabs/Enemies/`，在 `assets.json` 加 `prefab` 与 `animations.revive`，记得挂 `EnemyHealth`（`kind` 要加枚举值）、对应的视图组件（`MeleeEnemyView` / `RangedEnemyView` 或新的 Spine 视图）和 `RangedEnemy.StateChanged` 之类的事件源，并在 `EnemyWaveDirector` 与 `spawn.json` 里登记这种敌人的波次数量。
+3. 在 `Assets/Scripts/Game/Enemies/` 写 `XxxEnemy : EnemyAgent`：override `ResetBehavior()` 里 `new XxxEnemyBrain(...)`（首次 `Start` 与对象池复用都会调用），`FixedUpdate` 里 `TryGetSenses` → `Tick` → `ApplyIntent`，需要的话落实 `Attack`/`Shoot`；override `ReviveAnimationName` 指向 `assets.json` 里登记的复活动画。预制体放到 `Assets/Resources/Prefabs/Enemies/`，在 `assets.json` 加 `prefab` 与 `animations.revive`，记得挂 `EnemyHealth`（`kind` 要加枚举值）、对应的视图组件（`MeleeEnemyView` / `RangedEnemyView` 或新的 Spine 视图）和 `RangedEnemy.StateChanged` 之类的事件源；视图需订阅 `EnemyAgent.Reused` 在复用后重置动画状态，死亡计时到点调用 `NotifyDeathFinished()` 回池；最后在 `EnemyWaveDirector` 与 `spawn.json` 里登记这种敌人的波次数量。
 
 ## 10. 已知限制
 
@@ -221,4 +222,4 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **近战受击/移动没有额外动作**：没有受击硬直动画、没有转身/停步动画；待机只回 Idle。
 - **远程不会走位**：站着不动，玩家绕到背后也只是转身继续打。
 - **区域刷怪是简单规则**：地图只按横向等分（默认 4 区），刷出后敌人不限定在本区域活动，会按各自 AI 直线追击；每个区域的第一波一局只刷一次（默认第 1、3 区进入并连续停留 0.6 秒触发，第 2、4 区开局就有初始敌人）；第一波被清空后隔 1.5 秒在玩家当时所在区域、当前相机画面窗口内、玩家周围 `followUpSpawnRadius` 内追加一波，追加波清空后再追加一波，每个第一波链共追加 2 波；多个波次清空会各排各的倒计时，可能叠加；没有同时存活上限，也没有清场/按区域重置机制。追加波的画面限制依赖运行时存在可用相机；极端配置（区域与画面无交集、半径小于安全距离等）下会退回区域/候选点，不能同时保证全部限制（默认配置不会触发；`followUpSpawnRadius` 小于 `playerSafeRadius` 会被校验拦下）。场景里不预摆敌人，若在编辑器里手动往 `Enemies` 下拖敌人，Play 时会和动态刷出的混在一起（验收请用菜单重建场景）。
-- **复活只是等待**：`Revive` 播完前敌人不移动、不瞄准、不攻击，但已经可以被玩家打（刚体与碰撞体是启用的）；死亡后不会再次复活。
+- **复活只是等待 + 对象池复用**：`Revive` 播完前敌人不移动、不瞄准、不攻击，但已经可以被玩家打（刚体与碰撞体是启用的）；死亡后不会再次复活，实例在死亡动画播完后失活回到对象池，下一波作为全新敌人复用并重新播 `Revive`。池里保留的失活实例不设上限（数量等于历史峰值同屏敌人数）。
