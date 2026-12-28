@@ -116,7 +116,7 @@ $schema = @{
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'skill1', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
     'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
-    'ui.json'        = @('aimRingSize', 'aimDotSize', 'panelFadeDuration', 'hudHealthSegments', 'hudHealthSegmentWidth', 'hudHealthSegmentHeight', 'hudHealthSegmentGap', 'hudStaminaBarWidth', 'hudStaminaBarHeight')
+    'ui.json'        = @('aimRingSize', 'aimDotSize', 'panelFadeDuration', 'hudHealthSegments', 'hudHealthSegmentWidth', 'hudHealthSegmentHeight', 'hudHealthSegmentGap', 'hudStaminaBarWidth', 'hudStaminaBarHeight', 'hudKillHoldDuration')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
@@ -226,6 +226,7 @@ if ($content.ContainsKey('ui.json')) {
     Check-Range 'ui.hudHealthSegmentGap' $u.hudHealthSegmentGap 0 64
     Check-Range 'ui.hudStaminaBarWidth' $u.hudStaminaBarWidth 8 2048
     Check-Range 'ui.hudStaminaBarHeight' $u.hudStaminaBarHeight 2 128
+    Check-Range 'ui.hudKillHoldDuration' $u.hudKillHoldDuration 0 10
 
     $segmentNumber = ToNumber $u.hudHealthSegments
     if ($null -ne $segmentNumber -and $segmentNumber -ne [Math]::Floor($segmentNumber)) {

@@ -1,6 +1,7 @@
 using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
+using ZeroWalker.Combat;
 using ZeroWalker.Framework.Content;
 using ZeroWalker.Player;
 
@@ -21,23 +22,47 @@ namespace ZeroWalker.UI
         [SerializeField] private Image staminaFill;
         [SerializeField] private Image skill1Mask;
         [SerializeField] private Image skill2Mask;
+        [SerializeField] private Image killIcon;
+        [SerializeField] private Text killNum;
 
         private Tween _staminaTween;
         private Tween _skill1Tween;
         private Tween _skill2Tween;
+        private Tween _killTween;
         private float _stamina01 = 1f;
         private float _skill1Fill;
         private float _skill2Fill;
+        private float _killAlpha;
+        private float _killHideAt;
+        private bool _killShowing;
+        private Color _killIconBaseColor;
+        private Color _killNumBaseColor;
+        private string _killPrefix = string.Empty;
 
         protected override void Init()
         {
             healthLabel.text = ContentLoader.GetText("hud_health_label");
             staminaLabel.text = ContentLoader.GetText("hud_stamina_label");
+            _killPrefix = ContentLoader.GetText("hud_kill_prefix");
+
+            if (killIcon != null)
+            {
+                _killIconBaseColor = killIcon.color;
+                _killIconBaseColor.a = 1f;
+            }
+
+            if (killNum != null)
+            {
+                _killNumBaseColor = killNum.color;
+                _killNumBaseColor.a = 1f;
+            }
 
             PlayerStatusMgr.Instance.HealthChanged += HandleHealthChanged;
             PlayerStatusMgr.Instance.DashStarted += HandleDashStarted;
             PlayerStatusMgr.Instance.Skill1Started += HandleSkill1Started;
             PlayerStatusMgr.Instance.Skill2Started += HandleSkill2Started;
+            KillCounterMgr.Instance.KillCountChanged += HandleKillCountChanged;
+            ResetKillFeedback();
         }
 
         public override void ShowMe()
@@ -49,6 +74,18 @@ namespace ZeroWalker.UI
             StartStaminaRecovery(status.DashRecovery01, status.DashCooldownRemaining);
             StartSkill1Cooldown(1f - status.Skill1Recovery01, status.Skill1CooldownRemaining);
             StartSkill2Cooldown(1f - status.Skill2Recovery01, status.Skill2CooldownRemaining);
+            ResetKillFeedback();
+        }
+
+        private void Update()
+        {
+            if (!_killShowing || Time.unscaledTime < _killHideAt)
+            {
+                return;
+            }
+
+            _killShowing = false;
+            StartKillVisibility(0f);
         }
 
         protected override void OnDestroy()
@@ -57,15 +94,38 @@ namespace ZeroWalker.UI
             PlayerStatusMgr.Instance.DashStarted -= HandleDashStarted;
             PlayerStatusMgr.Instance.Skill1Started -= HandleSkill1Started;
             PlayerStatusMgr.Instance.Skill2Started -= HandleSkill2Started;
+            KillCounterMgr.Instance.KillCountChanged -= HandleKillCountChanged;
             KillStaminaTween();
             KillSkill1Tween();
             KillSkill2Tween();
+            KillKillTween();
             base.OnDestroy();
         }
 
         private void HandleHealthChanged(int current, int max)
         {
             SetHealth(current, max);
+        }
+
+        private void HandleKillCountChanged(int count)
+        {
+            SetKillText(count);
+
+            if (count <= 0)
+            {
+                _killShowing = false;
+                StartKillVisibility(0f);
+                return;
+            }
+
+            _killHideAt = Time.unscaledTime + ContentLoader.Current.ui.hudKillHoldDuration;
+            if (_killShowing)
+            {
+                return;
+            }
+
+            _killShowing = true;
+            StartKillVisibility(1f);
         }
 
         private void HandleDashStarted(float cooldownDuration)
@@ -143,6 +203,82 @@ namespace ZeroWalker.UI
                     _skill2Fill = 0f;
                     ApplySkill2Fill();
                 });
+        }
+
+        private void ResetKillFeedback()
+        {
+            SetKillText(KillCounterMgr.Instance.KillCount);
+            _killShowing = false;
+            KillKillTween();
+            _killAlpha = 0f;
+            ApplyKillAlpha();
+        }
+
+        private void SetKillText(int count)
+        {
+            if (killNum != null)
+            {
+                killNum.text = _killPrefix + count;
+            }
+        }
+
+        private void StartKillVisibility(float target)
+        {
+            KillKillTween();
+            target = Mathf.Clamp01(target);
+            var duration = ContentLoader.Current.ui.panelFadeDuration;
+
+            if (duration <= 0f || Mathf.Approximately(_killAlpha, target))
+            {
+                _killAlpha = target;
+                ApplyKillAlpha();
+                return;
+            }
+
+            _killTween = DOTween.To(
+                    () => _killAlpha,
+                    value =>
+                    {
+                        _killAlpha = value;
+                        ApplyKillAlpha();
+                    },
+                    target,
+                    duration)
+                .SetEase(Ease.Linear)
+                .SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    _killTween = null;
+                    _killAlpha = target;
+                    ApplyKillAlpha();
+                });
+        }
+
+        private void ApplyKillAlpha()
+        {
+            if (killIcon != null)
+            {
+                var color = _killIconBaseColor;
+                color.a *= _killAlpha;
+                killIcon.color = color;
+            }
+
+            if (killNum != null)
+            {
+                var color = _killNumBaseColor;
+                color.a *= _killAlpha;
+                killNum.color = color;
+            }
+        }
+
+        private void KillKillTween()
+        {
+            if (_killTween != null && _killTween.IsActive())
+            {
+                _killTween.Kill(false);
+            }
+
+            _killTween = null;
         }
 
         private void SetHealth(int current, int max)

@@ -1,3 +1,4 @@
 key,zh,en
 hud_health_label,生命体征,VITAL SIGNS
 hud_stamina_label,冲刺体力,DASH STAMINA
+hud_kill_prefix,x,x

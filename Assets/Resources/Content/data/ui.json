@@ -7,5 +7,6 @@
   "hudHealthSegmentHeight": 26,
   "hudHealthSegmentGap": 6,
   "hudStaminaBarWidth": 492,
-  "hudStaminaBarHeight": 14
+  "hudStaminaBarHeight": 14,
+  "hudKillHoldDuration": 1
 }

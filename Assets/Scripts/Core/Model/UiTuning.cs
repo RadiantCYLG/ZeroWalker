@@ -35,6 +35,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>战斗 HUD 冲刺气力条的高度（像素）。</summary>
         public float hudStaminaBarHeight = 14f;
 
+        /// <summary>击杀图标/计数显示后，多久没有新击杀就开始淡出（秒）。</summary>
+        public float hudKillHoldDuration = 1f;
+
         public void Validate(List<string> problems)
         {
             if (aimRingSize <= 0f) problems.Add("ui.aimRingSize 必须大于 0");
@@ -50,6 +53,7 @@ namespace ZeroWalker.Core.Model
 
             if (hudStaminaBarWidth <= 0f) problems.Add("ui.hudStaminaBarWidth 必须大于 0");
             if (hudStaminaBarHeight <= 0f) problems.Add("ui.hudStaminaBarHeight 必须大于 0");
+            if (hudKillHoldDuration < 0f) problems.Add("ui.hudKillHoldDuration 不能为负数");
         }
     }
 }

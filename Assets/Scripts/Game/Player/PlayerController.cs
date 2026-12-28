@@ -184,6 +184,7 @@ namespace ZeroWalker.Player
             PlayerStatusMgr.Instance.ResetHealth(Tuning.maxHealth);
             PlayerStatusMgr.Instance.SetDashRecovery(0f, Tuning.dashCooldown);
             PlayerStatusMgr.Instance.ResetSkills(Tuning.defense);
+            KillCounterMgr.Instance.Reset();
 
             // 子弹池根节点不挂在玩家身下，避免复用的子弹跟着玩家移动；随当前场景一起销毁。
             if (bulletPrefab != null)

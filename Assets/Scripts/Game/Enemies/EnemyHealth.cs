@@ -36,6 +36,9 @@ namespace ZeroWalker.Enemies
         /// <summary>血量归零时触发一次。</summary>
         public event Action Died;
 
+        /// <summary>任意敌人死亡时触发；供击杀计数等全局视图订阅，按敌人实例不会遗漏对象池复用。</summary>
+        public static event Action<EnemyHealth> AnyDied;
+
         private Health _health;
         private Collider2D[] _colliders;
         private bool _dead;
@@ -108,6 +111,7 @@ namespace ZeroWalker.Enemies
                 _colliders[i].enabled = false;
 
             Died?.Invoke();
+            AnyDied?.Invoke(this);
         }
     }
 }
