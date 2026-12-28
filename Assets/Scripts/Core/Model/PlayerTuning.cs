@@ -50,6 +50,13 @@ namespace ZeroWalker.Core.Model
         /// </summary>
         public float aimMaxAngle = 55f;
 
+        /// <summary>
+        /// 瞄准时准星相对玩家中心轴的横向死区半宽（米）。
+        /// 准星落在中心轴线 ±该值以内时一律优先朝右，超出后才按准星在左/右侧转身；
+        /// 判定基准是玩家中心而不是枪口，避免枪口随朝向换边导致中心附近来回抽搐。
+        /// </summary>
+        public float aimFacingDeadzone = 0.25f;
+
         /// <summary>冲刺速度（米/秒），由「距离 ÷ 时长」推导，保证总位移等于 dashDistance。</summary>
         public float DashSpeed
         {
@@ -106,6 +113,11 @@ namespace ZeroWalker.Core.Model
             if (aimMaxAngle <= 0f || aimMaxAngle >= 90f)
             {
                 problems.Add("player.aimMaxAngle 必须在 (0, 90) 之间");
+            }
+
+            if (aimFacingDeadzone < 0f || aimFacingDeadzone > 5f)
+            {
+                problems.Add("player.aimFacingDeadzone 必须在 [0, 5] 之间");
             }
         }
     }

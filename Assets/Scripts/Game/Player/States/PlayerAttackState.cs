@@ -52,21 +52,20 @@ namespace ZeroWalker.Player.States
             var inputs = Player.Inputs;
             var deltaTime = Time.deltaTime;
 
-            // 射击过程中也允许转身，子弹跟着枪口方向走（但不产生位移）
-            Player.FaceTo(inputs.MoveAxis);
+            // 瞄准时朝向只由准星决定（靠近玩家中心轴先朝右），移动键不再和瞄准抢朝向；
+            // 非瞄准时保留「射击过程中也能按 A/D 转身」。收枪期间恢复由移动键控制。
+            var aiming = inputs.AimActive && !_finishing;
+            if (aiming)
+                Player.FaceAim();
+            else
+                Player.FaceTo(inputs.MoveAxis);
 
             // 枪口朝向跟随准星：射击中把枪管转到瞄准方向，收枪（Attack_End）时放回动画摆的姿势。
-            // 先按准星的横向位置对朝向，再算偏转——否则准星在身后时，枪口会先被算成 180 度再翻回来。
+            // 先更新朝向再算偏转，避免朝向切换后枪口按旧朝向算错边。
             if (_finishing)
-            {
                 Player.Muzzle.ClearAim();
-            }
             else
-            {
-                var aim = Player.AimDirection;
-                if (inputs.AimActive) Player.FaceTo(aim.x);
-                Player.Muzzle.SetAim(aim);
-            }
+                Player.Muzzle.SetAim(Player.AimDirection);
 
             if (_finishing)
             {

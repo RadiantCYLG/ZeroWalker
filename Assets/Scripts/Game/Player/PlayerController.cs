@@ -52,7 +52,7 @@ namespace ZeroWalker.Player
         /// <summary>玩家子弹对象池（运行时创建，池根节点放在场景根下）。</summary>
         private BulletPool _bulletPool;
 
-        /// <summary>瞄准用的主相机（懒取，见 TryGetAimDirection）。</summary>
+        /// <summary>瞄准用的主相机（懒取，见 TryGetAim）。</summary>
         private Camera _camera;
 
         // ---- 对外只读数据 ----
@@ -91,7 +91,7 @@ namespace ZeroWalker.Player
         {
             get
             {
-                if (Inputs != null && Inputs.AimActive && TryGetAimDirection(out var aim))
+                if (Inputs != null && Inputs.AimActive && TryGetAim(out var aim, out _))
                     return aim;
 
                 return new Vector2(Facing >= 0 ? 1f : -1f, 0f);
@@ -257,7 +257,24 @@ namespace ZeroWalker.Player
         {
             if (Mathf.Abs(axis) < Tuning.moveDeadzone) return;
 
-            var direction = axis > 0f ? 1 : -1;
+            ApplyFacing(axis > 0f ? 1 : -1);
+        }
+
+        /// <summary>
+        /// 瞄准时按准星相对玩家中心轴的横向位置转身：
+        /// 落在 player.json 的 aimFacingDeadzone 半宽内一律优先朝右，超出死区才跟随准星所在的一侧。
+        /// 判定基准是玩家中心而不是枪口——枪口会随朝向左右换边，用枪口判定会在中心附近来回翻面。
+        /// 没有有效瞄准结果时保持当前朝向。
+        /// </summary>
+        public void FaceAim()
+        {
+            if (Inputs == null || !Inputs.AimActive) return;
+            if (!TryGetAim(out _, out var facing)) return;
+            ApplyFacing(facing);
+        }
+
+        private void ApplyFacing(int direction)
+        {
             if (direction == Facing) return;
 
             Facing = direction;
@@ -335,7 +352,7 @@ namespace ZeroWalker.Player
             var direction = new Vector3(aim.x, aim.y, 0f);
             if (Inputs.AimActive)
             {
-                FaceTo(aim.x);
+                FaceAim();
             }
 
             var bullet = _bulletPool.Rent(bulletPrefab, muzzle.WorldPosition, Quaternion.identity);
@@ -358,10 +375,14 @@ namespace ZeroWalker.Player
         /// 为 true 时才把方向收进玩家面向一侧的扇形，仰角/俯角绝对值不超过 aimMaxAngle，
         /// 超出时取边界角度（水平方向朝准星那一侧，抬高或压低到上限）。
         /// 没有相机/枪口或两者重合时返回 false，调用方退回平射。
+        /// facing 是按准星相对玩家中心轴的横向位置算出的应朝方向（1 右，-1 左）：
+        /// 落在 aimFacingDeadzone 内优先朝右，超出后跟准星所在的一侧；
+        /// 朝向基准固定为玩家中心，不随枪口左右换边，避免在中心轴线附近反复翻面。
         /// </summary>
-        private bool TryGetAimDirection(out Vector2 direction)
+        private bool TryGetAim(out Vector2 direction, out int facing)
         {
             direction = Vector2.zero;
+            facing = Facing >= 0 ? 1 : -1;
 
             var camera = _camera != null ? _camera : (_camera = Camera.main);
             if (camera == null || muzzle == null || inputReader == null) return false;
@@ -374,15 +395,13 @@ namespace ZeroWalker.Player
             var delta = new Vector2(world.x - from.x, world.y - from.y);
             if (delta.sqrMagnitude < 0.000001f) return false;
 
-            // 准星在枪口的哪一侧，就朝哪一侧打（同时也决定开枪后的朝向）。
-            // 准星几乎正在头顶时横向分量趋近 0，这时沿用当前朝向，避免朝向在一帧内反复跳。
-            var side = delta.x >= 0f ? 1f : -1f;
-            if (Mathf.Abs(delta.x) < 0.0001f)
-            {
-                side = Facing >= 0 ? 1f : -1f;
-            }
+            var centerX = body != null ? body.position.x : transform.position.x;
+            var lateral = world.x - centerX;
+            facing = Mathf.Abs(lateral) <= Tuning.aimFacingDeadzone
+                ? 1
+                : (lateral > 0f ? 1 : -1);
 
-            // 开关关闭：不限制角度，准星在哪就朝哪打（包括正上方/正下方）。
+            // 开关关闭：不限制角度，准星在哪就朝哪打（包括正上方/正下方），但朝向仍按上面的中心死区规则。
             if (!Tuning.limitAimAngle)
             {
                 direction = delta.normalized;
@@ -396,7 +415,7 @@ namespace ZeroWalker.Player
             elevation = Mathf.Clamp(elevation, -maxAngle, maxAngle);
 
             var radians = elevation * Mathf.Deg2Rad;
-            direction = new Vector2(Mathf.Cos(radians) * side, Mathf.Sin(radians));
+            direction = new Vector2(Mathf.Cos(radians) * facing, Mathf.Sin(radians));
             return true;
         }
 
