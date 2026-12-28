@@ -256,15 +256,15 @@ target.json —— 可被击中的靶子的数值
 --------------------------------------------------------------------
 ui.json —— 屏幕 UI 的尺寸与面板过渡参数
 --------------------------------------------------------------------
-作用：控制瞄准准星、战斗 HUD 血条/气力条的尺寸（像素，按 Canvas 参考分辨率）与面板淡入淡出时长。
+作用：控制瞄准准星、战斗 HUD 预制体的初始布局（生成时读取）与面板淡入淡出时长；HUD 生成后的尺寸/位置/颜色以预制体为准。
   aimRingSize            准星外圈圆环直径（像素）
   aimDotSize             准星中心圆点直径（像素，不能大于 aimRingSize）
   panelFadeDuration      面板显示/隐藏的淡入淡出时长（秒，0 表示立即切换）
   hudHealthSegments      HUD 血量条分段数（整数，至少 1；默认 3，与 maxHealth 300 对应每段 100 点）
-  hudHealthSegmentWidth  每段血量条的宽度（像素）
-  hudHealthSegmentHeight 每段血量条的高度（像素）
-  hudHealthSegmentGap    相邻血量段之间的间隙（像素）
-  hudStaminaBarWidth     冲刺气力条宽度（像素）
-  hudStaminaBarHeight    冲刺气力条高度（像素）
+  hudHealthSegmentWidth  生成预制体时每段血量条的宽度初值（像素，默认 160）
+  hudHealthSegmentHeight 生成预制体时每段血量条的高度初值（像素，默认 26）
+  hudHealthSegmentGap    生成预制体时相邻血量段之间的间隙初值（像素，默认 6）
+  hudStaminaBarWidth     生成预制体时冲刺体力条宽度初值（像素，默认 492）
+  hudStaminaBarHeight    生成预制体时冲刺体力条高度初值（像素，默认 14）
 
-  说明：hudHealthSegments 只在生成预制体时决定血条分成几段（GameHudPanel 按预制体里的分段数组长度分段），改了它要重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 重建预制体；其余 HUD 尺寸与间隙由 GameHudPanel 运行时直接读表生效。默认 `maxHealth=300`、`hudHealthSegments=3`，每段表示 100 点生命；改 `maxHealth` 时按 `maxHealth / 100` 同步改 `hudHealthSegments` 并重跑菜单重建预制体，才能保持每段 100 点。改完同样要退出 Play 再进（ContentLoader.Current 有缓存；生成前会先重新加载）。
+  说明：HUD 的尺寸、位置、颜色与字号都保存在 `Assets/Resources/UI/GameHudPanel.prefab` 中；运行时 `GameHudPanel` 不再用表覆盖这些布局和样式，直接改预制体并保存后重新进 Play 即生效。`hudHealthSegments` 和上面 5 个尺寸字段只在生成预制体时作为初值读取：重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 会按这些值重建预制体，并覆盖在预制体上的手工修改。默认 `maxHealth=300`、`hudHealthSegments=3`，每段表示 100 点生命，三段按 160×3+6×2=492 与气力条等长；改 `maxHealth` 时按 `maxHealth / 100` 同步改 `hudHealthSegments` 并重跑菜单，才能保持每段 100 点。改完同样要退出 Play 再进（ContentLoader.Current 有缓存；生成前会先重新加载）。

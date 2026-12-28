@@ -9,11 +9,11 @@
 HUD 固定在画面左下角，分两行，背后有一块只向左侧保留可读性的暗色渐隐底板：
 
 - **生命体征**：`生命体征` 标题 + 三段白色斜切血条 + `当前/上限` 数值（开局 `300/300`）。每段表示 100 点生命值，是独立的 `Image`；当前生命值不够一整段时该段从左向右部分填充，不是整段直接熄灭。
-- **时序能量**：`时序能量` 标题 + 青蓝色斜切气力条。满气力表示可以冲刺；触发冲刺时立刻清空，随后在冲刺冷却时长内线性回满。
+- **冲刺体力**：`冲刺体力` 标题 + 淡黄色斜切气力条。满体力表示可以冲刺；触发冲刺时立刻清空，随后在冲刺冷却时长内线性回满。
 - 整个 HUD 不接鼠标（控件 `raycastTarget = false`）；面板第一次打开时按 `panelFadeDuration` 淡入。
-- 视觉参考用户提供截图的暗色科幻风格（`生命体征` / `时序能量` 标签、白色分段条、青蓝长条），只做左下角 HUD，不复制截图里的作战波次、小地图等元素。
+- 视觉参考用户提供截图的暗色科幻风格（`生命体征` / `冲刺体力` 标签、白色分段条、淡黄长条），只做左下角 HUD，不复制截图里的作战波次、小地图等元素。
 
-默认尺寸（1920×1080 参考分辨率，实际值以 `ui.json` 为准）：每段 `92×26`、段间 `8`、气力条 `492×14`、面板距左 `64` / 距下 `48`；标题字号 18、血值字号 26；颜色和字号随生成脚本保存在预制体里。
+默认布局（1920×1080 参考分辨率）：每段 `160×26`、段间 `6`，三段总宽 `492`，与气力条 `492×14` 等长；面板距左 `64` / 距下 `48`；标题字号 18、血值字号 26。以上尺寸、位置、颜色和字号都保存在 `GameHudPanel.prefab` 中，`ui.json` 的 HUD 字段只是生成菜单的初始值；生成后直接改预制体即生效。
 
 ## 2. 怎么搭出来的
 
@@ -23,7 +23,7 @@ HUD 固定在画面左下角，分两行，背后有一块只向左侧保留可�
 
 1. 生成（已存在则复用）`Assets/ArtRes/UI/HudHealthSegment.png`、`HudStaminaSegment.png`、`HudBackdrop.png`；
 2. 生成（已存在则复用）`Assets/ArtRes/Fonts/SourceHanSansCN-Bold.otf`（SIL OFL，许可证在同目录的 `SourceHanSansCN-OFL.txt`）；
-3. 按 `ui.json` 的当前值生成 `Assets/Resources/UI/GameHudPanel.prefab`，并填好 `GameHudPanel` 上的所有引用；
+3. 按 `ui.json` 的当前值作为初始布局生成（重建并覆盖）`Assets/Resources/UI/GameHudPanel.prefab`，并填好 `GameHudPanel` 上的所有引用；
 4. 给场景 HUD Canvas 补 `GraphicRaycaster`、`UI_Manager`、`GameHudBootstrap`，缺 `EventSystem` 就补一个，然后保存场景。
 
 预制体路径和面板类名一一对应：`UI_Manager.ShowPanel<GameHudPanel>()` 会加载 `Resources/UI/GameHudPanel.prefab`。**场景里不预摆 `GameHudPanel`**，由 Canvas 上的 `GameHudBootstrap.Start()` 在进场景后请求显示。`GameHudSetup` 只接 `UI_Manager` 和入口；HUD 的父子物体都在预制体里。
@@ -40,9 +40,9 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 │   ├── …
 │   └── Segment_2
 ├── HealthValue           当前/上限
-├── StaminaLabel          时序能量
+├── StaminaLabel          冲刺体力
 └── StaminaBar            暗色轨道 Image
-    └── Fill              青蓝色填充 Image（Filled / Horizontal / Left）
+    └── Fill              淡黄色填充 Image（Filled / Horizontal / Left）
 ```
 
 ### UGUI 框架
@@ -50,7 +50,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 - `Assets/Scripts/Game/UI/UI_Manager.cs`：面板的唯一入口，只认识 Canvas 和 `BasePanel`。首次 `ShowPanel<T>()` 时按类名从 `Resources/UI` 加载预制体、挂到 Canvas 下、调用一次 `InitPanel()`；之后每次显示走 `ShowMe()`。`HidePanel<T>()` 淡出后销毁并移除缓存；`GetPanel<T>()` 只查询不创建。它挂在场景 HUD Canvas 上，并 `DontDestroyOnLoad`。
 - `Assets/Scripts/Game/UI/BasePanel.cs`：所有面板的基类，只管 CanvasGroup 淡入淡出与交互开关。`Init` 只执行一次，`ShowMe` 每次显示都会执行；淡入淡出时长读 `ui.json` 的 `panelFadeDuration`。
 - `Assets/Scripts/Game/UI/GameHudBootstrap.cs`：进场景后调用 `UI_Manager.Instance.ShowPanel<GameHudPanel>()`，Unity 事件函数 `Start` 在 `PlayerController.Awake` 之后运行，所以面板打开时已经能读到满血。
-- `Assets/Scripts/Game/UI/GameHudPanel.cs`：只负责 HUD 的控件引用、显示/隐藏后的刷新和订阅 `PlayerStatusMgr` 事件。它不直接拿 `PlayerController`。
+- `Assets/Scripts/Game/UI/GameHudPanel.cs`：只负责 HUD 的控件引用、显示/隐藏后的刷新和订阅 `PlayerStatusMgr` 事件；运行时不覆盖控件尺寸、位置或颜色，布局与样式直接使用预制体。它不直接拿 `PlayerController`。
 
 ## 3. 数据从哪来
 
@@ -60,7 +60,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 生命上限 | `player.json` 的 `maxHealth`（默认 300） | `ContentLoader` → `PlayerTuning.maxHealth` |
 | 气力条位置 | `DashCooldown` 冷却剩余/总时长 | `PlayerController.BeginDash` 启动冷却并调 `PlayerStatusMgr.NotifyDashStarted(duration)` → 广播 `DashStarted(duration)` → 气力立刻置 0 并开始恢复；`PlayerController.Update` 每帧调 `SetDashRecovery(remaining, duration)` 保存进度 |
 | 文案 | `ui.csv` 的 `hud_health_label` / `hud_stamina_label` | `ContentLoader.GetText(key)`（当前只取中文列，`en` 列留给以后做语言切换） |
-| 血条/气力条尺寸、面板淡入时长 | `ui.json` 的 `hudHealth*` / `hudStamina*` / `panelFadeDuration` | `GameHudPanel.ApplyLayout` 与 `BasePanel` 运行时读表 |
+| 血条/气力条布局与样式 | `Assets/Resources/UI/GameHudPanel.prefab`；`ui.json` 的 `hudHealth*` / `hudStamina*` 只是生成初值 | `GameHudSetup` 生成预制体时读取 `ui.json`；运行时 `GameHudPanel` 保留预制体的尺寸/位置/颜色，只刷新分段填充量；`BasePanel` 的淡入淡出时长仍读 `ui.json` 的 `panelFadeDuration` |
 
 ### 分段血条公式
 
@@ -91,18 +91,18 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 想做的事 | 改哪里 | 要注意 |
 | --- | --- | --- |
 | 改血量上限 | `Content/data/player.json` 的 `maxHealth` | 重进 Play 生效，HUD 会显示 `maxHealth/maxHealth` 并重新按分段显示；若要保持每段 100 点，同时按 `maxHealth / 100` 改 `ui.json` 的 `hudHealthSegments` 并重跑生成菜单重建预制体 |
-| 改 HUD 尺寸、段间距、气力条尺寸 | `Content/data/ui.json` 的 `hudHealthSegmentWidth/Height/Gap`、`hudStaminaBarWidth/Height` | 重进 Play 生效（`ContentLoader.Current` 有缓存） |
-| 改血条分段数 | `Content/data/ui.json` 的 `hudHealthSegments` 后重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 分段数组长度在生成预制体时确定，只改表不重建预制体不会新增/删除分段；当前默认 3 段、每段 100 点；重跑菜单会重建 `GameHudPanel.prefab` 并保存场景 |
+| 改 HUD 尺寸、段间距、气力条尺寸 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab`；要改生成初值才改 `Content/data/ui.json` 的 `hudHealthSegmentWidth/Height/Gap`、`hudStaminaBarWidth/Height` 后重跑菜单 | 直接改预制体保存后重进 Play 即生效，运行时代码不再用表覆盖；重跑生成菜单会按表重建预制体并覆盖手工修改；`panelFadeDuration` 仍由 `ui.json` 运行时读取 |
+| 改血条分段数 | `Content/data/ui.json` 的 `hudHealthSegments` 后重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 分段数组长度在生成预制体时确定，只改表不重建预制体不会新增/删除分段；当前默认 3 段、每段 100 点；重跑菜单会重建 `GameHudPanel.prefab` 并覆盖预制体手工修改、保存场景 |
 | 改 HUD 文案 | `Content/i18n/ui.csv` 的 `hud_health_label`、`hud_stamina_label` | 中英两列都填；重进 Play 生效 |
 | 改面板淡入/淡出时长 | `Content/data/ui.json` 的 `panelFadeDuration` | 重进 Play 生效 |
-| 改颜色、字号、斜切造型 | `Assets/Editor/GameHudSetup.cs` 的 `BuildPrefab` / `CreateText` / 贴图生成函数 | 这些是表现参数，随预制体和生成脚本保存；改完重跑菜单重建预制体 |
-| 重新接 HUD | 菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 幂等；先停止 Play；会保存当前场景。贴图/字体只在缺失时生成，不会覆盖已存在的文件 |
+| 改颜色、字号、斜切造型 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab`；贴图形状与生成初值才改 `Assets/Editor/GameHudSetup.cs` 的 `BuildPrefab` / `CreateText` / 贴图生成函数后重跑菜单 | 直接改预制体保存后重进 Play 即生效；改生成脚本重跑会覆盖预制体手工修改 |
+| 重新接 HUD | 菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 幂等；先停止 Play；会保存当前场景。贴图/字体只在缺失时生成，不会覆盖已存在的文件；会按 `ui.json` 重建 `GameHudPanel.prefab`，覆盖预制体上的手工布局/颜色修改 |
 
 ## 5. 已知限制
 
 - **有血量但没有死亡流程**：血量可以被打到 0，HUD 会显示 `0/300`、血条全空，但玩家仍可行动；没有受击硬直、无敌帧、死亡与重开。
-- **分段数不是纯运行时参数**：`hudHealthSegments` 只在生成预制体时决定分段数组长度，改完要重跑菜单；尺寸和间隙是运行时读表的。
-- **样式不是纯表驱动**：颜色、字号、斜切形状由生成脚本和预制体保存；`ui.json` 只管尺寸、分段数、淡入时长。
+- **分段数不是纯运行时参数**：`hudHealthSegments` 只在生成预制体时决定分段数组长度，改完要重跑菜单；尺寸、位置与颜色保存在预制体里，运行时不再用 `ui.json` 覆盖。
+- **表只提供生成初值**：`ui.json` 的 HUD 尺寸是生成菜单的初始值，重跑菜单会覆盖在预制体上的手工布局；`panelFadeDuration` 仍在运行时读表，文案仍在 `ui.csv`，数据仍由 `PlayerStatusMgr` 事件驱动。
 - **只有中文**：`ContentLoader.GetText` 当前固定读 `ui.csv` 的 `zh` 列，`en` 列已预留但没有切换入口。
 - **单个 HUD 面板**：`UI_Manager` 会跨场景保留 HUD Canvas（`DontDestroyOnLoad`），当前游戏只有一个场景；如果以后做多场景，需要重新规划哪些 Canvas 常驻。
 - **布局按 1920×1080 设计**：Canvas 使用 `ScaleWithScreenSize`、`matchWidthOrHeight = 0.5`；超宽屏/移动端刘海等安全区适配还没做。

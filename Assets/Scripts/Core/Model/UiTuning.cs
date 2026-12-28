@@ -20,14 +20,14 @@ namespace ZeroWalker.Core.Model
         /// <summary>战斗 HUD 血量条的分段数。</summary>
         public int hudHealthSegments = 3;
 
-        /// <summary>战斗 HUD 每段血量条的宽度（像素）。</summary>
-        public float hudHealthSegmentWidth = 92f;
+        /// <summary>生成 HUD 预制体时每段血量条的宽度初值（像素）；之后以预制体为准。</summary>
+        public float hudHealthSegmentWidth = 160f;
 
         /// <summary>战斗 HUD 每段血量条的高度（像素）。</summary>
         public float hudHealthSegmentHeight = 26f;
 
-        /// <summary>战斗 HUD 相邻血量段之间的间隙（像素）。</summary>
-        public float hudHealthSegmentGap = 8f;
+        /// <summary>生成 HUD 预制体时相邻血量段之间的间隙初值（像素）；之后以预制体为准。</summary>
+        public float hudHealthSegmentGap = 6f;
 
         /// <summary>战斗 HUD 冲刺气力条的宽度（像素）。</summary>
         public float hudStaminaBarWidth = 492f;

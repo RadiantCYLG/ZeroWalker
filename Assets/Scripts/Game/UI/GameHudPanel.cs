@@ -7,19 +7,16 @@ using ZeroWalker.Player;
 namespace ZeroWalker.UI
 {
     /// <summary>
-    /// 战斗 HUD：左下角显示血量与冲刺气力条。
-    /// 数据只从 PlayerStatusMgr 读取；冲刺触发时气力清零，
-    /// 用 DoTween 在剩余冷却时间内线性回满。
+    /// 战斗 HUD：左下角显示血量与冲刺体力。
+    /// 布局与样式直接使用预制体；数据只从 PlayerStatusMgr 读取。
+    /// 冲刺触发时体力清零，用 DoTween 在剩余冷却时间内线性回满。
     /// </summary>
     public class GameHudPanel : BasePanel
     {
         [SerializeField] private Text healthLabel;
         [SerializeField] private Text healthValue;
         [SerializeField] private Text staminaLabel;
-        [SerializeField] private RectTransform healthSegmentsRoot;
-        [SerializeField] private RectTransform[] healthSegmentRoots;
         [SerializeField] private Image[] healthSegmentFills;
-        [SerializeField] private RectTransform staminaBarRoot;
         [SerializeField] private Image staminaFill;
 
         private Tween _staminaTween;
@@ -29,8 +26,6 @@ namespace ZeroWalker.UI
         {
             healthLabel.text = ContentLoader.GetText("hud_health_label");
             staminaLabel.text = ContentLoader.GetText("hud_stamina_label");
-
-            ApplyLayout();
 
             PlayerStatusMgr.Instance.HealthChanged += HandleHealthChanged;
             PlayerStatusMgr.Instance.DashStarted += HandleDashStarted;
@@ -51,44 +46,6 @@ namespace ZeroWalker.UI
             PlayerStatusMgr.Instance.DashStarted -= HandleDashStarted;
             KillStaminaTween();
             base.OnDestroy();
-        }
-
-        /// <summary>按 ui.json 同步分段尺寸与气力条尺寸，避免改表后还要重做预制体。</summary>
-        private void ApplyLayout()
-        {
-            var tuning = ContentLoader.Current.ui;
-            var count = healthSegmentFills != null ? healthSegmentFills.Length : 0;
-
-            if (healthSegmentsRoot != null)
-            {
-                var totalWidth = count * tuning.hudHealthSegmentWidth
-                    + Mathf.Max(0, count - 1) * tuning.hudHealthSegmentGap;
-                healthSegmentsRoot.sizeDelta = new Vector2(totalWidth, tuning.hudHealthSegmentHeight);
-            }
-
-            for (var i = 0; i < count; i++)
-            {
-                if (healthSegmentRoots == null || i >= healthSegmentRoots.Length)
-                {
-                    continue;
-                }
-
-                var segment = healthSegmentRoots[i];
-                if (segment == null)
-                {
-                    continue;
-                }
-
-                segment.sizeDelta = new Vector2(tuning.hudHealthSegmentWidth, tuning.hudHealthSegmentHeight);
-                segment.anchoredPosition = new Vector2(
-                    i * (tuning.hudHealthSegmentWidth + tuning.hudHealthSegmentGap),
-                    0f);
-            }
-
-            if (staminaBarRoot != null)
-            {
-                staminaBarRoot.sizeDelta = new Vector2(tuning.hudStaminaBarWidth, tuning.hudStaminaBarHeight);
-            }
         }
 
         private void HandleHealthChanged(int current, int max)

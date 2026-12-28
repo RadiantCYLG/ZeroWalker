@@ -3,9 +3,9 @@
   "aimDotSize": 6,
   "panelFadeDuration": 0.15,
   "hudHealthSegments": 3,
-  "hudHealthSegmentWidth": 92,
+  "hudHealthSegmentWidth": 160,
   "hudHealthSegmentHeight": 26,
-  "hudHealthSegmentGap": 8,
+  "hudHealthSegmentGap": 6,
   "hudStaminaBarWidth": 492,
   "hudStaminaBarHeight": 14
 }

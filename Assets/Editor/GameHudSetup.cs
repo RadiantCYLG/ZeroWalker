@@ -11,7 +11,7 @@ namespace ZeroWalker.EditorTools
 {
     /// <summary>
     /// 生成战斗 HUD 的贴图、字体资源、GameHudPanel 预制体，并把 UI_Manager 与入口脚本接到 HUD Canvas。
-    /// 画面只负责参考风格的展示；尺寸数值仍从 ui.json 读取，运行时代码不写死尺寸。
+    /// 画面只负责参考风格的展示；ui.json 提供首次生成时的尺寸初值，之后布局与样式以预制体为准。
     /// </summary>
     public static class GameHudSetup
     {
@@ -37,6 +37,10 @@ namespace ZeroWalker.EditorTools
         private const float RowGap = 16f;
         private const float LabelGap = 6f;
         private const float BottomPadding = 18f;
+
+        // 冲刺体力采用淡黄色，底槽用暗暖色；颜色属于美术样式，留在编辑器生成脚本与预制体里。
+        private static readonly Color StaminaPaleYellow = new Color32(255, 228, 138, 255);
+        private static readonly Color StaminaTrackColor = new Color(0.26f, 0.21f, 0.12f, 0.88f);
 
         [MenuItem("ZeroWalker/生成战斗 HUD（UGUI）", priority = 45)]
         public static void Generate()
@@ -134,7 +138,6 @@ namespace ZeroWalker.EditorTools
             var segmentsRootRect = (RectTransform)segmentsRoot.transform;
             PlaceTopLeft(segmentsRootRect, new Vector2(0f, healthRowTop), new Vector2(totalSegmentWidth, tuning.hudHealthSegmentHeight));
 
-            var segmentRects = new RectTransform[segmentCount];
             var segmentFills = new Image[segmentCount];
             for (var i = 0; i < segmentCount; i++)
             {
@@ -171,7 +174,6 @@ namespace ZeroWalker.EditorTools
                 fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
                 fillImage.fillAmount = 1f;
 
-                segmentRects[i] = segmentRect;
                 segmentFills[i] = fillImage;
             }
 
@@ -194,7 +196,7 @@ namespace ZeroWalker.EditorTools
                 font,
                 ContentLoader.GetText("hud_stamina_label"),
                 18,
-                new Color32(213, 232, 240, 255),
+                StaminaPaleYellow,
                 TextAnchor.MiddleLeft);
             PlaceTopLeft((RectTransform)staminaLabel.transform, new Vector2(0f, staminaLabelTop), new Vector2(180f, LabelHeight));
 
@@ -205,7 +207,7 @@ namespace ZeroWalker.EditorTools
 
             var staminaTrack = staminaBar.GetComponent<Image>();
             staminaTrack.sprite = staminaSprite;
-            staminaTrack.color = new Color(0.10f, 0.20f, 0.26f, 0.88f);
+            staminaTrack.color = StaminaTrackColor;
             staminaTrack.raycastTarget = false;
 
             var staminaFillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
@@ -218,7 +220,7 @@ namespace ZeroWalker.EditorTools
 
             var staminaFill = staminaFillGo.GetComponent<Image>();
             staminaFill.sprite = staminaSprite;
-            staminaFill.color = new Color32(56, 199, 244, 255);
+            staminaFill.color = StaminaPaleYellow;
             staminaFill.raycastTarget = false;
             staminaFill.type = Image.Type.Filled;
             staminaFill.fillMethod = Image.FillMethod.Horizontal;
@@ -229,10 +231,7 @@ namespace ZeroWalker.EditorTools
             SetReference(panel, "healthLabel", healthLabel);
             SetReference(panel, "healthValue", healthValue);
             SetReference(panel, "staminaLabel", staminaLabel);
-            SetReference(panel, "healthSegmentsRoot", segmentsRootRect);
-            SetObjectArray(panel, "healthSegmentRoots", segmentRects);
             SetObjectArray(panel, "healthSegmentFills", segmentFills);
-            SetReference(panel, "staminaBarRoot", staminaBarRect);
             SetReference(panel, "staminaFill", staminaFill);
 
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
