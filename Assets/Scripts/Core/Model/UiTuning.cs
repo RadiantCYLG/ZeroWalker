@@ -36,7 +36,7 @@ namespace ZeroWalker.Core.Model
         public float hudStaminaBarHeight = 14f;
 
         /// <summary>击杀图标/计数显示后，多久没有新击杀就开始淡出（秒）。</summary>
-        public float hudKillHoldDuration = 1f;
+        public float hudKillHoldDuration = 2f;
 
         public void Validate(List<string> problems)
         {

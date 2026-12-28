@@ -275,6 +275,6 @@ ui.json —— 屏幕 UI 的尺寸与面板过渡参数
   hudHealthSegmentGap    生成预制体时相邻血量段之间的间隙初值（像素，默认 6）
   hudStaminaBarWidth     生成预制体时冲刺体力条宽度初值（像素，默认 492）
   hudStaminaBarHeight    生成预制体时冲刺体力条高度初值（像素，默认 14）
-  hudKillHoldDuration    击杀图标与计数显示后，无新击杀时保持多久再淡出（秒，默认 1；淡入淡出时长用 panelFadeDuration）
+  hudKillHoldDuration    击杀图标与计数显示后，无新击杀时保持多久再淡出（秒，默认 2；淡入淡出时长用 panelFadeDuration）
 
   说明：HUD 的尺寸、位置、颜色与字号都保存在 `Assets/Resources/UI/GameHudPanel.prefab` 中；运行时 `GameHudPanel` 不再用表覆盖这些布局和样式，直接改预制体并保存后重新进 Play 即生效。`hudHealthSegments` 和上面 5 个尺寸字段只在生成预制体时作为初值读取：重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 会按这些值重建预制体，并覆盖在预制体上的手工修改。默认 `maxHealth=300`、`hudHealthSegments=3`，每段表示 100 点生命，三段按 160×3+6×2=492 与气力条等长；改 `maxHealth` 时按 `maxHealth / 100` 同步改 `hudHealthSegments` 并重跑菜单，才能保持每段 100 点。改完同样要退出 Play 再进（ContentLoader.Current 有缓存；生成前会先重新加载）。
