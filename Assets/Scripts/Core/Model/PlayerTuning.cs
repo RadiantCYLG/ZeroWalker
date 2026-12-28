@@ -27,6 +27,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>移动输入死区：轴向量的长度不超过它视为「没有移动输入」。</summary>
         public float moveDeadzone = 0.01f;
 
+        /// <summary>玩家生命值上限；一局开始时血量回满。</summary>
+        public int maxHealth = 200;
+
         /// <summary>近战每次命中造成的伤害。</summary>
         public int meleeDamage = 1;
 
@@ -83,6 +86,11 @@ namespace ZeroWalker.Core.Model
             if (moveDeadzone < 0f || moveDeadzone >= 1f)
             {
                 problems.Add("player.moveDeadzone 必须在 [0, 1) 之间");
+            }
+
+            if (maxHealth < 1)
+            {
+                problems.Add("player.maxHealth 至少为 1");
             }
 
             if (meleeDamage < 1)

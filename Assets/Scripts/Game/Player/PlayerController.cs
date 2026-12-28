@@ -19,7 +19,7 @@ namespace ZeroWalker.Player
     /// 可调数值不在这里写死，统一来自 Content/data/player.json。
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
-    public class PlayerController : MonoBehaviour
+    public class PlayerController : MonoBehaviour, IDamageable
     {
         [Header("射击")]
         [Tooltip("子弹预制体（按住左键时，Attack_Loop 每次 OnAttack 事件出一发）")]
@@ -142,6 +142,10 @@ namespace ZeroWalker.Player
 
             _dashCooldown.Configure(Tuning.dashCooldown);
 
+            // 一局开始先把战斗状态复位；HUD 在 Start 之后显示，能直接读到满血与满气力。
+            PlayerStatusMgr.Instance.ResetHealth(Tuning.maxHealth);
+            PlayerStatusMgr.Instance.SetDashRecovery(0f, Tuning.dashCooldown);
+
             // 子弹池根节点不挂在玩家身下，避免复用的子弹跟着玩家移动；随当前场景一起销毁。
             if (bulletPrefab != null)
             {
@@ -164,6 +168,7 @@ namespace ZeroWalker.Player
         {
             // 冲刺冷却独立于状态机计时，保证任何状态下都按真实时间恢复
             _dashCooldown.Tick(Time.deltaTime);
+            PlayerStatusMgr.Instance.SetDashRecovery(_dashCooldown.Remaining, _dashCooldown.Duration);
 
             inputReader.Poll();
             _machine.Tick();
@@ -195,6 +200,7 @@ namespace ZeroWalker.Player
         public void BeginDash()
         {
             _dashCooldown.Start();
+            PlayerStatusMgr.Instance.NotifyDashStarted(_dashCooldown.Duration);
             ApplyDashVelocity();
         }
 
@@ -293,6 +299,15 @@ namespace ZeroWalker.Player
 
                 damageable.TakeDamage(tuning.meleeDamage);
             }
+        }
+
+        /// <summary>
+        /// 受到伤害时由敌方子弹结算。血量归零后仍可行动（目前没有受击/死亡状态），
+        /// 但不会再继续扣成负数，HUD 会停在 0。
+        /// </summary>
+        public void TakeDamage(int amount)
+        {
+            PlayerStatusMgr.Instance.ApplyDamage(amount);
         }
 
         /// <summary>立刻在枪口生成一发普通子弹。</summary>

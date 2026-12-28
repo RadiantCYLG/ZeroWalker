@@ -195,6 +195,7 @@ player.json —— 玩家移动、冲刺、近战与瞄准的可调数值
   dashDuration    冲刺持续时间（秒）
   dashCooldown    冲刺冷却时间（秒）
   moveDeadzone    移动输入死区（0–1）：输入长度不超过它视为没有移动
+  maxHealth       玩家生命值上限（初始血量，一局开始时回满；HUD 显示 current/max）
   meleeDamage     近战每次命中造成的伤害
   meleeRange      近战判定盒长度（米，朝角色正面伸出）
   limitAimAngle   是否启用瞄准角度限制（true/false，默认 false）。
@@ -253,8 +254,17 @@ target.json —— 可被击中的靶子的数值
   deathScale          死亡时的缩放倍数（1 = 原大小）
 
 --------------------------------------------------------------------
-ui.json —— 屏幕 UI 的尺寸参数
+ui.json —— 屏幕 UI 的尺寸与面板过渡参数
 --------------------------------------------------------------------
-作用：控制瞄准准星外圈与中心点的直径（像素，按 Canvas 参考分辨率）。
-  aimRingSize     准星外圈圆环直径（像素）
-  aimDotSize      准星中心圆点直径（像素，不能大于 aimRingSize）
+作用：控制瞄准准星、战斗 HUD 血条/气力条的尺寸（像素，按 Canvas 参考分辨率）与面板淡入淡出时长。
+  aimRingSize            准星外圈圆环直径（像素）
+  aimDotSize             准星中心圆点直径（像素，不能大于 aimRingSize）
+  panelFadeDuration      面板显示/隐藏的淡入淡出时长（秒，0 表示立即切换）
+  hudHealthSegments      HUD 血量条分段数（整数，至少 1；默认 5）
+  hudHealthSegmentWidth  每段血量条的宽度（像素）
+  hudHealthSegmentHeight 每段血量条的高度（像素）
+  hudHealthSegmentGap    相邻血量段之间的间隙（像素）
+  hudStaminaBarWidth     冲刺气力条宽度（像素）
+  hudStaminaBarHeight    冲刺气力条高度（像素）
+
+  说明：hudHealthSegments 只在生成预制体时决定血条分成几段（GameHudPanel 按预制体里的分段数组长度分段），改了它要重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 重建预制体；其余 HUD 尺寸与间隙由 GameHudPanel 运行时直接读表生效。改完同样要退出 Play 再进（ContentLoader.Current 有缓存）。
