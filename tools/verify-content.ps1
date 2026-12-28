@@ -112,8 +112,8 @@ $root = Split-Path -Parent $PSScriptRoot
 $dataDir = Join-Path $root 'Assets\Resources\Content\data'
 
 $schema = @{
-    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'maxHealth', 'meleeDamage', 'meleeRange', 'limitAimAngle', 'aimMaxAngle', 'aimFacingDeadzone')
-    'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'attack', 'aim')
+    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'maxHealth', 'defense', 'meleeDamage', 'meleeRange', 'skill1Cooldown', 'skill2Cooldown', 'skill2DefenseDuration', 'skill2DefenseBonus', 'limitAimAngle', 'aimMaxAngle', 'aimFacingDeadzone')
+    'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'skill1', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
     'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize', 'panelFadeDuration', 'hudHealthSegments', 'hudHealthSegmentWidth', 'hudHealthSegmentHeight', 'hudHealthSegmentGap', 'hudStaminaBarWidth', 'hudStaminaBarHeight')
@@ -176,8 +176,19 @@ if ($content.ContainsKey('player.json')) {
     Check-Range 'player.dashCooldown' $p.dashCooldown 0 10
     Check-Range 'player.moveDeadzone' $p.moveDeadzone 0 0.99
     Check-Range 'player.maxHealth' $p.maxHealth 1 100000
+    Check-Range 'player.defense' $p.defense 0 10000
     Check-Range 'player.meleeDamage' $p.meleeDamage 1 100
     Check-Range 'player.meleeRange' $p.meleeRange 0.1 10
+    Check-Range 'player.skill1Cooldown' $p.skill1Cooldown 0 600
+    Check-Range 'player.skill2Cooldown' $p.skill2Cooldown 0 600
+    Check-Range 'player.skill2DefenseDuration' $p.skill2DefenseDuration 0 600
+    Check-Range 'player.skill2DefenseBonus' $p.skill2DefenseBonus 0 10000
+    if ([double]$p.skill2DefenseDuration -le [double]$p.skill2Cooldown) {
+        Pass 'player 2 技能护罩时长不大于冷却时间'
+    }
+    else {
+        Fail 'player 2 技能护罩时长不能大于冷却时间'
+    }
     Check-Bool 'player.limitAimAngle' $p.limitAimAngle
     Check-Range 'player.aimMaxAngle' $p.aimMaxAngle 1 89
     Check-Range 'player.aimFacingDeadzone' $p.aimFacingDeadzone 0 5
@@ -192,6 +203,7 @@ if ($content.ContainsKey('input.json')) {
     Check-Text 'input.dash' $i.dash
     Check-Text 'input.dashSecondary' $i.dashSecondary
     Check-Text 'input.melee' $i.melee
+    Check-Text 'input.skill1' $i.skill1
     Check-Text 'input.attack' $i.attack
     Check-Text 'input.aim' $i.aim
 }

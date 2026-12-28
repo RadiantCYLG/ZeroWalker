@@ -5,7 +5,7 @@ using ZeroWalker.Core.Model;
 namespace ZeroWalker.Player
 {
     /// <summary>
-    /// 玩家输入的动作封装：持有 PlayerControls.inputactions 里 "Player" 这张映射的六个动作，
+    /// 玩家输入的动作封装：持有 PlayerControls.inputactions 里 "Player" 这张映射的输入动作，
     /// 负责启停，并按 input.json 覆盖每条绑定的键。
     ///
     /// 分层：动作的「形状」在资产里（Move 是 2D 向量复合、Dash 两条绑定），「具体键位」在 input.json 里。
@@ -37,6 +37,7 @@ namespace ZeroWalker.Player
             Aim = map.FindAction("Aim", false);
             Dash = map.FindAction("Dash", false);
             Melee = map.FindAction("Melee", false);
+            Skill1 = map.FindAction("Skill1", false);
             Pointer = map.FindAction("Pointer", false);
         }
 
@@ -52,7 +53,11 @@ namespace ZeroWalker.Player
 
         public InputAction Dash { get; }
 
+        /// <summary>F 键动作：按旧习惯叫 Melee，同时也是 2 技能（反击防御）的触发键。</summary>
         public InputAction Melee { get; }
+
+        /// <summary>1 技能动作（Q）。</summary>
+        public InputAction Skill1 { get; }
 
         /// <summary>鼠标指针的屏幕坐标（UI 准星用）。</summary>
         public InputAction Pointer { get; }
@@ -89,6 +94,7 @@ namespace ZeroWalker.Player
             Override(Dash, 0, InputPaths.KeyPath(tuning.dash, Key.LeftShift, "input.dash"), "Dash[0]");
             Override(Dash, 1, InputPaths.KeyPath(tuning.dashSecondary, Key.Space, "input.dashSecondary"), "Dash[1]");
             Override(Melee, 0, InputPaths.KeyPath(tuning.melee, Key.F, "input.melee"), "Melee");
+            Override(Skill1, 0, InputPaths.KeyPath(tuning.skill1, Key.Q, "input.skill1"), "Skill1");
         }
 
         private void ApplyMove(InputTuning tuning)

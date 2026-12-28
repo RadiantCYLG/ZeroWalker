@@ -6,6 +6,7 @@
   "dash": "leftShift",
   "dashSecondary": "space",
   "melee": "f",
+  "skill1": "q",
   "attack": "leftButton",
   "aim": "rightButton"
 }

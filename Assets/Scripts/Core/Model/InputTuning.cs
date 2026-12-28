@@ -19,6 +19,7 @@ namespace ZeroWalker.Core.Model
         public string dashSecondary = "space";
 
         public string melee = "f";
+        public string skill1 = "q";
         public string attack = "leftButton";
 
         /// <summary>瞄准键：按住时显示准星，射击朝准星方向。</summary>
@@ -33,6 +34,7 @@ namespace ZeroWalker.Core.Model
             RequireKey(problems, "input.dash", dash);
             RequireKey(problems, "input.dashSecondary", dashSecondary);
             RequireKey(problems, "input.melee", melee);
+            RequireKey(problems, "input.skill1", skill1);
             RequireKey(problems, "input.attack", attack);
             RequireKey(problems, "input.aim", aim);
         }

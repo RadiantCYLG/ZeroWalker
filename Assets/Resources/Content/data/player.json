@@ -6,8 +6,13 @@
   "dashCooldown": 0.7,
   "moveDeadzone": 0.01,
   "maxHealth": 300,
+  "defense": 10,
   "meleeDamage": 1,
   "meleeRange": 1.4,
+  "skill1Cooldown": 6,
+  "skill2Cooldown": 12,
+  "skill2DefenseDuration": 6,
+  "skill2DefenseBonus": 30,
   "limitAimAngle": false,
   "aimMaxAngle": 20,
   "aimFacingDeadzone": 0.25

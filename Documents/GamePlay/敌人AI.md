@@ -10,7 +10,7 @@
 | 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
 | 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发），整轮打完再冷却，重复 | 2 |
 
-两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；见 [战斗HUD.md](战斗HUD.md)）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。敌人受到玩家伤害掉血后，头顶会显示迷你血条（玩家子弹与近战均可触发；当前敌人只会受到来自玩家的伤害），血量归零即隐藏；面板通过 `EnemyHealth.ActiveEnemies` 轮询活跃敌人，详见 [战斗HUD.md](战斗HUD.md) 第 6 节。
+两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；实际扣血按玩家当前防御力以 `max(1, 原始伤害 − 防御力)` 结算；F 2技能的浅蓝色护罩会让防御力从 10 临时变为 40，见 [玩家角色控制.md](玩家角色控制.md) 与 [战斗HUD.md](战斗HUD.md)）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。敌人受到玩家伤害掉血后，头顶会显示迷你血条（玩家子弹与近战均可触发；当前敌人只会受到来自玩家的伤害），血量归零即隐藏；面板通过 `EnemyHealth.ActiveEnemies` 轮询活跃敌人，详见 [战斗HUD.md](战斗HUD.md) 第 6 节。
 
 生成方式：两种敌人是 **`Assets/Resources/Prefabs/Enemies/`** 下的预制体（`MeleeEnemy.prefab`、`RangedEnemy.prefab`），路径登记在 `assets.json` 的 `meleeEnemy.prefab` / `rangedEnemy.prefab`；运行时由 `EnemyWaveDirector` 走 `ContentLoader.LoadPrefab`（即 `Resources.Load`）动态加载并经 `EnemyPool` 对象池复用，**场景里不再预摆敌人**。预制体由 Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）重建：近战使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；菜单同时清掉 `Enemies` 下旧的手摆实例、确保 `Enemies` 挂了 `EnemyWaveDirector`，并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
 
@@ -185,7 +185,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 
 - **阵营**：`BulletSide.Player` 的子弹只对 `Enemy` 标签生效；`BulletSide.Enemy` 的只对 `Player` 标签生效。两边共用同一个子弹预制体（`Assets/Prefabs/Bullet.prefab`），阵营只改「打哪个标签」和目标速度。
 - **对象池只作用于玩家子弹**：`PlayerController` 通过 `BulletPool` 复用玩家子弹，命中或寿命耗尽经 `Bullet.Finished` 回池失活；`RangedEnemy` 仍直接 `Instantiate` 并在 `Bullet.Finished` 无订阅者时照旧 `Destroy`，所以敌方子弹不进池。`BulletPool` 放在场景根节点 `BulletPool` 下，复用前由 `Bullet.ResetForReuse()` 清状态。
-- **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）、`EnemyHealth`（敌人）和 `PlayerController`（玩家）都实现这个接口，所以子弹不需要知道打的是谁；子弹阵营只决定打哪个标签。
+- **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）、`EnemyHealth`（敌人）和 `PlayerController`（玩家）都实现这个接口，所以子弹不需要知道打的是谁；子弹阵营只决定打哪个标签。玩家收到伤害后由 `PlayerStatusMgr.ApplyDamage` 按 `max(1, 原始伤害 − 当前防御力)` 扣血；敌方子弹目前伤害 1 点，基础防御 10 与 F 护罩期间防御 40 都会夹到 1 点，因此护罩对当前子弹不减伤，只对更高伤害的结算有意义。
 - **标签名**：`GameTags.Enemy` / `GameTags.Player`，不散在代码里。
 - **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died`；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 计时，到点调用 `EnemyAgent.NotifyDeathFinished()` 通知对象池回收（失活放回队列，不销毁）；复用前由 `EnemyAgent.ResetForReuse()` 重置状态。三者职责分开，互不知道对方做什么。
 - **受击闪色为什么不用 `SpriteFlash`**：那个组件是「一次性特效」，`Awake` 里就调用 `Hide()` 把渲染器关掉（枪口火光、命中火花本来就该从不可见开始）。挂到敌人身上，敌人一进 Play 就整块看不见。敌人的闪色是「闪一下再恢复」，所以两个敌人视图各自记一个计时器，直接改骨架颜色（`Skeleton.SetColor`），到点换回原色。
@@ -218,7 +218,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **直线追**：沿平面直线朝玩家走（八方向，不寻路），没有绕障、不会跳平台；活动范围只有纵向带子，玩家被夹在里面，敌人没有单独的区域约束。
 - **外观尺寸**：近战视觉缩放 `0.73`（约 1.78 米高，略矮于玩家 1.92 米），远程视觉缩放 `0.56`（约 1.77 米高，与近战同一量级）；Scene 视图里能直接看到近战/远程的发现/追丢/攻击范围圈与指向玩家的检测射线（黄色发现、淡黄追丢、红色攻击距离、淡红命中半径；射线红色表示当前在发现半径内，灰色表示范围外）。
 - **一套参数**：每种敌人只有一份数值，不能在同一关放「弱一点/强一点」的同种敌人。
-- **玩家不会死**：玩家有血量与受击扣血（HUD 同步），但没有受击硬直、无敌帧、死亡与重开；近战扑击没有击退。
+- **玩家不会死**：玩家有血量与受击扣血（HUD 同步，按 `max(1, 原始伤害 − 防御力)` 减伤；F 2技能的护罩只把防御力 +30，不免疫伤害、不控制、不反击），但没有受击硬直、无敌帧、死亡与重开；近战扑击没有击退。
 - **敌人只有两种死法**：玩家子弹（`BulletSide.Player`，打 `Enemy` 标签）和玩家近战（`PlayerController.MeleeStrike` 的身前盒子）。两者都走 `IDamageable`，扣的是 `EnemyHealth` 同一份血。
 - **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程已接 ClanRanged 的 Spine 动画（Idle / Attack_Shoot_1~3 / Death），进入瞄准时按玩家方位在 Attack_Shoot_1/2/3 中三选一，它们同时承担抬枪前摇与开火后坐，没有单独的受击动作；朝向翻转仍靠 `visual.localScale.x` 镜像，ClanRanged 默认朝左由 `initialFlipX = true` 校正。
 - **近战受击/移动没有额外动作**：没有受击硬直动画、没有转身/停步动画；待机只回 Idle。

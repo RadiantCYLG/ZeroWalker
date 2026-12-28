@@ -24,7 +24,13 @@ namespace ZeroWalker.Player.States
                 return;
             }
 
-            if (inputs.MeleePressed)
+            if (inputs.Skill1Pressed && Player.CanUseSkill1)
+            {
+                Machine.ChangeState(Player.Skill1State);
+                return;
+            }
+
+            if (inputs.Skill2Pressed && Player.CanUseSkill2)
             {
                 Machine.ChangeState(Player.MeleeState);
                 return;

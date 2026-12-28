@@ -30,11 +30,26 @@ namespace ZeroWalker.Core.Model
         /// <summary>玩家生命值上限；一局开始时血量回满。</summary>
         public int maxHealth = 300;
 
+        /// <summary>玩家基础防御力；受到的伤害先按 DefenseRule 减去防御力，最低保留 1 点。</summary>
+        public int defense = 10;
+
         /// <summary>近战每次命中造成的伤害。</summary>
         public int meleeDamage = 1;
 
         /// <summary>近战判定盒的长度（米，朝角色正面伸出）。盒子的高度由它推导，不再单独开参数。</summary>
         public float meleeRange = 1.4f;
+
+        /// <summary>1 技能冷却时间（秒），从按下 Q 释放技能时开始计时。</summary>
+        public float skill1Cooldown = 6f;
+
+        /// <summary>2 技能冷却时间（秒），从按下 F 进入反击防御时开始计时。</summary>
+        public float skill2Cooldown = 12f;
+
+        /// <summary>2 技能防护罩与反击防御状态的持续时间（秒）。</summary>
+        public float skill2DefenseDuration = 6f;
+
+        /// <summary>2 技能防护罩期间临时增加的防御力。</summary>
+        public int skill2DefenseBonus = 30;
 
         /// <summary>
         /// 是否启用瞄准角度限制。
@@ -100,6 +115,11 @@ namespace ZeroWalker.Core.Model
                 problems.Add("player.maxHealth 至少为 1");
             }
 
+            if (defense < 0)
+            {
+                problems.Add("player.defense 不能为负数");
+            }
+
             if (meleeDamage < 1)
             {
                 problems.Add("player.meleeDamage 至少为 1");
@@ -108,6 +128,26 @@ namespace ZeroWalker.Core.Model
             if (meleeRange <= 0f)
             {
                 problems.Add("player.meleeRange 必须大于 0");
+            }
+
+            if (skill1Cooldown < 0f)
+            {
+                problems.Add("player.skill1Cooldown 不能为负数");
+            }
+
+            if (skill2Cooldown < 0f)
+            {
+                problems.Add("player.skill2Cooldown 不能为负数");
+            }
+
+            if (skill2DefenseDuration < 0f)
+            {
+                problems.Add("player.skill2DefenseDuration 不能为负数");
+            }
+
+            if (skill2DefenseBonus < 0)
+            {
+                problems.Add("player.skill2DefenseBonus 不能为负数");
             }
 
             if (aimMaxAngle <= 0f || aimMaxAngle >= 90f)

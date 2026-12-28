@@ -7,9 +7,10 @@ using ZeroWalker.Player;
 namespace ZeroWalker.UI
 {
     /// <summary>
-    /// 战斗 HUD：左下角显示血量与冲刺体力。
+    /// 战斗 HUD：左下角显示血量、冲刺体力与 Q/F 技能冷却遮罩。
     /// 布局与样式直接使用预制体；数据只从 PlayerStatusMgr 读取。
-    /// 冲刺触发时体力清零，用 DoTween 在剩余冷却时间内线性回满。
+    /// 冲刺触发时体力清零，用 DoTween 在剩余冷却时间内线性回满；
+    /// 技能释放时对应遮罩立刻铺满，再在冷却时长内用 DoTween 线性降到 0。
     /// </summary>
     public class GameHudPanel : BasePanel
     {
@@ -18,9 +19,15 @@ namespace ZeroWalker.UI
         [SerializeField] private Text staminaLabel;
         [SerializeField] private Image[] healthSegmentFills;
         [SerializeField] private Image staminaFill;
+        [SerializeField] private Image skill1Mask;
+        [SerializeField] private Image skill2Mask;
 
         private Tween _staminaTween;
+        private Tween _skill1Tween;
+        private Tween _skill2Tween;
         private float _stamina01 = 1f;
+        private float _skill1Fill;
+        private float _skill2Fill;
 
         protected override void Init()
         {
@@ -29,6 +36,8 @@ namespace ZeroWalker.UI
 
             PlayerStatusMgr.Instance.HealthChanged += HandleHealthChanged;
             PlayerStatusMgr.Instance.DashStarted += HandleDashStarted;
+            PlayerStatusMgr.Instance.Skill1Started += HandleSkill1Started;
+            PlayerStatusMgr.Instance.Skill2Started += HandleSkill2Started;
         }
 
         public override void ShowMe()
@@ -38,13 +47,19 @@ namespace ZeroWalker.UI
             var status = PlayerStatusMgr.Instance;
             SetHealth(status.Health, status.MaxHealth);
             StartStaminaRecovery(status.DashRecovery01, status.DashCooldownRemaining);
+            StartSkill1Cooldown(1f - status.Skill1Recovery01, status.Skill1CooldownRemaining);
+            StartSkill2Cooldown(1f - status.Skill2Recovery01, status.Skill2CooldownRemaining);
         }
 
         protected override void OnDestroy()
         {
             PlayerStatusMgr.Instance.HealthChanged -= HandleHealthChanged;
             PlayerStatusMgr.Instance.DashStarted -= HandleDashStarted;
+            PlayerStatusMgr.Instance.Skill1Started -= HandleSkill1Started;
+            PlayerStatusMgr.Instance.Skill2Started -= HandleSkill2Started;
             KillStaminaTween();
+            KillSkill1Tween();
+            KillSkill2Tween();
             base.OnDestroy();
         }
 
@@ -56,6 +71,78 @@ namespace ZeroWalker.UI
         private void HandleDashStarted(float cooldownDuration)
         {
             StartStaminaRecovery(0f, cooldownDuration);
+        }
+
+        private void HandleSkill1Started(float cooldownDuration)
+        {
+            StartSkill1Cooldown(1f, cooldownDuration);
+        }
+
+        private void HandleSkill2Started(float cooldownDuration)
+        {
+            StartSkill2Cooldown(1f, cooldownDuration);
+        }
+
+        private void StartSkill1Cooldown(float from, float duration)
+        {
+            KillSkill1Tween();
+            _skill1Fill = Mathf.Clamp01(from);
+            ApplySkill1Fill();
+
+            if (_skill1Fill <= 0f || duration <= 0f)
+            {
+                _skill1Fill = 0f;
+                ApplySkill1Fill();
+                return;
+            }
+
+            _skill1Tween = DOTween.To(
+                    () => _skill1Fill,
+                    value =>
+                    {
+                        _skill1Fill = value;
+                        ApplySkill1Fill();
+                    },
+                    0f,
+                    duration)
+                .SetEase(Ease.Linear)
+                .OnComplete(() =>
+                {
+                    _skill1Tween = null;
+                    _skill1Fill = 0f;
+                    ApplySkill1Fill();
+                });
+        }
+
+        private void StartSkill2Cooldown(float from, float duration)
+        {
+            KillSkill2Tween();
+            _skill2Fill = Mathf.Clamp01(from);
+            ApplySkill2Fill();
+
+            if (_skill2Fill <= 0f || duration <= 0f)
+            {
+                _skill2Fill = 0f;
+                ApplySkill2Fill();
+                return;
+            }
+
+            _skill2Tween = DOTween.To(
+                    () => _skill2Fill,
+                    value =>
+                    {
+                        _skill2Fill = value;
+                        ApplySkill2Fill();
+                    },
+                    0f,
+                    duration)
+                .SetEase(Ease.Linear)
+                .OnComplete(() =>
+                {
+                    _skill2Tween = null;
+                    _skill2Fill = 0f;
+                    ApplySkill2Fill();
+                });
         }
 
         private void SetHealth(int current, int max)
@@ -141,6 +228,42 @@ namespace ZeroWalker.UI
             }
 
             _staminaTween = null;
+        }
+
+        private void ApplySkill1Fill()
+        {
+            if (skill1Mask != null)
+            {
+                skill1Mask.fillAmount = _skill1Fill;
+            }
+        }
+
+        private void ApplySkill2Fill()
+        {
+            if (skill2Mask != null)
+            {
+                skill2Mask.fillAmount = _skill2Fill;
+            }
+        }
+
+        private void KillSkill1Tween()
+        {
+            if (_skill1Tween != null && _skill1Tween.IsActive())
+            {
+                _skill1Tween.Kill(false);
+            }
+
+            _skill1Tween = null;
+        }
+
+        private void KillSkill2Tween()
+        {
+            if (_skill2Tween != null && _skill2Tween.IsActive())
+            {
+                _skill2Tween.Kill(false);
+            }
+
+            _skill2Tween = null;
         }
     }
 }

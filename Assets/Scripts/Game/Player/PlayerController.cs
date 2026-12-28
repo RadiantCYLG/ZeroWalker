@@ -41,11 +41,21 @@ namespace ZeroWalker.Player
         /// <summary>冲刺冷却（纯逻辑计时器，见 Core/Rules/DashCooldown）。</summary>
         private readonly DashCooldown _dashCooldown = new DashCooldown();
 
+        /// <summary>1 技能冷却（Q）。</summary>
+        private readonly CooldownTimer _skill1Cooldown = new CooldownTimer();
+
+        /// <summary>2 技能冷却（F，反击防御）。</summary>
+        private readonly CooldownTimer _skill2Cooldown = new CooldownTimer();
+
+        /// <summary>2 技能防护罩/防御加成的持续时间。</summary>
+        private readonly CooldownTimer _skill2DefenseTimer = new CooldownTimer();
+
         public PlayerIdleState IdleState { get; private set; }
         public PlayerMoveState MoveState { get; private set; }
         public PlayerAttackState AttackState { get; private set; }
         public PlayerDashState DashState { get; private set; }
         public PlayerMeleeState MeleeState { get; private set; }
+        public PlayerSkill1State Skill1State { get; private set; }
 
         private PlayerTuning _tuning;
 
@@ -129,6 +139,31 @@ namespace ZeroWalker.Player
         /// <summary>剩余冲刺冷却时间（秒）。</summary>
         public float DashCooldownRemaining => _dashCooldown.Remaining;
 
+        /// <summary>1 技能（Q）是否可用。</summary>
+        public bool CanUseSkill1 => _skill1Cooldown.IsReady;
+
+        /// <summary>2 技能（F）是否可用。</summary>
+        public bool CanUseSkill2 => _skill2Cooldown.IsReady;
+
+        /// <summary>2 技能的防护罩是否仍在持续（防御加成是否生效）。</summary>
+        public bool IsCounterDefenseActive => !_skill2DefenseTimer.IsReady;
+
+        /// <summary>当前防御力：基础防御，护罩持续期间再加上技能 2 的临时加成。</summary>
+        public int CurrentDefense
+        {
+            get
+            {
+                var bonus = IsCounterDefenseActive ? Tuning.skill2DefenseBonus : 0;
+                return Tuning.defense + bonus;
+            }
+        }
+
+        /// <summary>1 技能剩余冷却时间（秒，调试/验证用）。</summary>
+        public float Skill1CooldownRemaining => _skill1Cooldown.Remaining;
+
+        /// <summary>2 技能剩余冷却时间（秒，调试/验证用）。</summary>
+        public float Skill2CooldownRemaining => _skill2Cooldown.Remaining;
+
         private void Awake()
         {
             if (body == null) body = GetComponent<Rigidbody2D>();
@@ -141,10 +176,14 @@ namespace ZeroWalker.Player
                 visualRoot = animationPlayer.transform;
 
             _dashCooldown.Configure(Tuning.dashCooldown);
+            _skill1Cooldown.Configure(Tuning.skill1Cooldown);
+            _skill2Cooldown.Configure(Tuning.skill2Cooldown);
+            _skill2DefenseTimer.Configure(Tuning.skill2DefenseDuration);
 
             // 一局开始先把战斗状态复位；HUD 在 Start 之后显示，能直接读到满血与满气力。
             PlayerStatusMgr.Instance.ResetHealth(Tuning.maxHealth);
             PlayerStatusMgr.Instance.SetDashRecovery(0f, Tuning.dashCooldown);
+            PlayerStatusMgr.Instance.ResetSkills(Tuning.defense);
 
             // 子弹池根节点不挂在玩家身下，避免复用的子弹跟着玩家移动；随当前场景一起销毁。
             if (bulletPrefab != null)
@@ -157,6 +196,7 @@ namespace ZeroWalker.Player
             AttackState = new PlayerAttackState(this, _machine);
             DashState = new PlayerDashState(this, _machine);
             MeleeState = new PlayerMeleeState(this, _machine);
+            Skill1State = new PlayerSkill1State(this, _machine);
         }
 
         private void Start()
@@ -166,9 +206,19 @@ namespace ZeroWalker.Player
 
         private void Update()
         {
-            // 冲刺冷却独立于状态机计时，保证任何状态下都按真实时间恢复
+            // 冲刺/技能冷却独立于状态机计时，保证任何状态下都按真实时间恢复
             _dashCooldown.Tick(Time.deltaTime);
             PlayerStatusMgr.Instance.SetDashRecovery(_dashCooldown.Remaining, _dashCooldown.Duration);
+
+            _skill1Cooldown.Tick(Time.deltaTime);
+            _skill2Cooldown.Tick(Time.deltaTime);
+            _skill2DefenseTimer.Tick(Time.deltaTime);
+            PlayerStatusMgr.Instance.SetSkillRecovery(
+                _skill1Cooldown.Remaining,
+                _skill1Cooldown.Duration,
+                _skill2Cooldown.Remaining,
+                _skill2Cooldown.Duration);
+            PlayerStatusMgr.Instance.SetDefenseState(IsCounterDefenseActive, CurrentDefense);
 
             inputReader.Poll();
             _machine.Tick();
@@ -202,6 +252,25 @@ namespace ZeroWalker.Player
             _dashCooldown.Start();
             PlayerStatusMgr.Instance.NotifyDashStarted(_dashCooldown.Duration);
             ApplyDashVelocity();
+        }
+
+        /// <summary>释放 1 技能（Q）：启动 6 秒冷却。</summary>
+        public void BeginSkill1()
+        {
+            _skill1Cooldown.Start();
+            PlayerStatusMgr.Instance.NotifySkill1Started(_skill1Cooldown.Duration);
+        }
+
+        /// <summary>
+        /// 释放 2 技能（F）：同时启动 12 秒技能冷却和 6 秒反击防御状态。
+        /// 近战伤害仍由 PlayerMeleeState 在 Skill_02 的第一次 OnAttack 事件里结算。
+        /// </summary>
+        public void BeginSkill2()
+        {
+            _skill2Cooldown.Start();
+            _skill2DefenseTimer.Start();
+            PlayerStatusMgr.Instance.NotifySkill2Started(_skill2Cooldown.Duration);
+            PlayerStatusMgr.Instance.SetDefenseState(IsCounterDefenseActive, CurrentDefense);
         }
 
         /// <summary>每物理帧保持冲刺水平速度（冲刺只走水平方向，纵深速度清零）。</summary>
@@ -319,8 +388,8 @@ namespace ZeroWalker.Player
         }
 
         /// <summary>
-        /// 受到伤害时由敌方子弹结算。血量归零后仍可行动（目前没有受击/死亡状态），
-        /// 但不会再继续扣成负数，HUD 会停在 0。
+        /// 受到伤害时由敌方子弹结算：PlayerStatusMgr 会先按当前防御力减伤，
+        /// 血量归零后仍可行动（目前没有受击/死亡状态），但不会再继续扣成负数，HUD 会停在 0。
         /// </summary>
         public void TakeDamage(int amount)
         {

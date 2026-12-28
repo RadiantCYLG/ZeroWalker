@@ -32,6 +32,7 @@ namespace ZeroWalker.Player
         [SerializeField] private bool overrideAttackHeld;
         [SerializeField] private bool overrideDashHeld;
         [SerializeField] private bool overrideMeleeHeld;
+        [SerializeField] private bool overrideSkill1Held;
 
         private PlayerControls _controls;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -42,6 +43,7 @@ namespace ZeroWalker.Player
         private bool _attackHeld;
         private bool _dashHeld;
         private bool _meleeHeld;
+        private bool _skill1Held;
 
         /// <summary>左右移动轴：-1 左、0 静止、1 右。</summary>
         public float MoveAxis { get; private set; }
@@ -64,8 +66,14 @@ namespace ZeroWalker.Player
         /// <summary>冲刺键是否在本帧被按下（左 Shift 或空格，两条绑定合成一个动作，长按不会连续冲刺）。</summary>
         public bool DashPressed { get; private set; }
 
-        /// <summary>近战键（F）是否在本帧被按下（边沿触发）。</summary>
+        /// <summary>近战键（F）是否在本帧被按下（边沿触发）；它同时是 2 技能的触发键。</summary>
         public bool MeleePressed { get; private set; }
+
+        /// <summary>2 技能触发键是否在本帧被按下；沿用旧 Melee 动作，2 技能保留近战伤害。</summary>
+        public bool Skill2Pressed => MeleePressed;
+
+        /// <summary>1 技能键（Q）是否在本帧被按下（边沿触发）。</summary>
+        public bool Skill1Pressed { get; private set; }
 
         /// <summary>瞄准模式是否开启（按一下瞄准键切换：开启时显示准星、射击朝准星；再按一下关闭）。</summary>
         public bool AimActive { get; private set; }
@@ -127,6 +135,7 @@ namespace ZeroWalker.Player
         {
             var previousDashHeld = _dashHeld;
             var previousMeleeHeld = _meleeHeld;
+            var previousSkill1Held = _skill1Held;
 
             if (OverrideEnabled)
             {
@@ -143,6 +152,9 @@ namespace ZeroWalker.Player
                 _meleeHeld = overrideMeleeHeld;
                 MeleePressed = _meleeHeld && !previousMeleeHeld;
 
+                _skill1Held = overrideSkill1Held;
+                Skill1Pressed = _skill1Held && !previousSkill1Held;
+
                 // 调试覆盖不模拟鼠标瞄准：关闭瞄准模式，准星位置取屏幕中心
                 AimActive = false;
                 AimScreenPosition = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
@@ -157,6 +169,7 @@ namespace ZeroWalker.Player
                 AttackPressed = false;
                 DashPressed = false;
                 MeleePressed = false;
+                Skill1Pressed = false;
                 AimActive = false;
                 return;
             }
@@ -169,6 +182,7 @@ namespace ZeroWalker.Player
             AttackPressed = _controls.Attack.WasPressedThisFrame();
             DashPressed = _controls.Dash.WasPressedThisFrame();
             MeleePressed = _controls.Melee.WasPressedThisFrame();
+            Skill1Pressed = _controls.Skill1 != null && _controls.Skill1.WasPressedThisFrame();
 
             // 瞄准是开关而不是按住：每按一下瞄准键切换一次开/关
             if (_controls.Aim.WasPressedThisFrame())
@@ -184,6 +198,7 @@ namespace ZeroWalker.Player
             _attackHeld = AttackHeld;
             _dashHeld = DashPressed;
             _meleeHeld = MeleePressed;
+            _skill1Held = Skill1Pressed;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (AttackHeld != _loggedAttackHeld || AimActive != _loggedAimActive)
@@ -206,7 +221,8 @@ namespace ZeroWalker.Player
             float depthAxis = 0f,
             bool attackHeld = false,
             bool dashHeld = false,
-            bool meleeHeld = false)
+            bool meleeHeld = false,
+            bool skill1Held = false)
         {
             useOverride = enable;
             overrideMoveAxis = Mathf.Clamp(moveAxis, -1f, 1f);
@@ -214,6 +230,7 @@ namespace ZeroWalker.Player
             overrideAttackHeld = attackHeld;
             overrideDashHeld = dashHeld;
             overrideMeleeHeld = meleeHeld;
+            overrideSkill1Held = skill1Held;
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -229,7 +246,8 @@ namespace ZeroWalker.Player
                 + " Attack=" + Describe(_controls.Attack)
                 + " Aim=" + Describe(_controls.Aim)
                 + " Dash=" + Describe(_controls.Dash)
-                + " Melee=" + Describe(_controls.Melee));
+                + " Melee=" + Describe(_controls.Melee)
+                + " Skill1=" + Describe(_controls.Skill1));
         }
 
         private static string Describe(InputAction action)
