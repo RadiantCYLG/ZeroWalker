@@ -10,7 +10,7 @@
 | 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
 | 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发），整轮打完再冷却，重复 | 2 |
 
-两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；见 [战斗HUD.md](战斗HUD.md)）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。
+两者都能被玩家子弹打死，死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；见 [战斗HUD.md](战斗HUD.md)）。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。玩家子弹命中敌人后，该敌人头顶会显示迷你血条（仅玩家子弹触发；近战与直接 `TakeDamage` 不显示），血量归零即隐藏；回池时 `WasHitByPlayerBullet` 清零，详见 [战斗HUD.md](战斗HUD.md) 第 6 节。
 
 生成方式：两种敌人是 **`Assets/Resources/Prefabs/Enemies/`** 下的预制体（`MeleeEnemy.prefab`、`RangedEnemy.prefab`），路径登记在 `assets.json` 的 `meleeEnemy.prefab` / `rangedEnemy.prefab`；运行时由 `EnemyWaveDirector` 走 `ContentLoader.LoadPrefab`（即 `Resources.Load`）动态加载并经 `EnemyPool` 对象池复用，**场景里不再预摆敌人**。预制体由 Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）重建：近战使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；菜单同时清掉 `Enemies` 下旧的手摆实例、确保 `Enemies` 挂了 `EnemyWaveDirector`，并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
 

@@ -1,6 +1,6 @@
 # 战斗 HUD（UGUI）
 
-> 本文只写**已经做出来的东西**：左下角 HUD 长什么样、数据从哪来、为什么这样拆。
+> 本文只写**已经做出来的东西**：左下角战斗 HUD 与敌人头顶迷你血条长什么样、数据从哪来、为什么这样拆。
 > 数值在 `Assets/Resources/Content/data/player.json` / `ui.json`，文案在 `Assets/Resources/Content/i18n/ui.csv`。
 > 角色控制见 [玩家角色控制.md](玩家角色控制.md)，敌人受击与开火见 [敌人AI.md](敌人AI.md)。
 
@@ -12,6 +12,7 @@ HUD 固定在画面左下角，分两行，背后有一块只向左侧保留可�
 - **冲刺体力**：`冲刺体力` 标题 + 淡黄色斜切气力条。满体力表示可以冲刺；触发冲刺时立刻清空，随后在冲刺冷却时长内线性回满。
 - 整个 HUD 不接鼠标（控件 `raycastTarget = false`）；面板第一次打开时按 `panelFadeDuration` 淡入。
 - 视觉参考用户提供截图的暗色科幻风格（`生命体征` / `冲刺体力` 标签、白色分段条、淡黄长条），只做左下角 HUD，不复制截图里的作战波次、小地图等元素。
+- **敌人头顶血条**：是另一个屏幕面板 `EnemyHealthBarPanel`，不是左下角 HUD 的子物体；只在玩家子弹命中敌人后出现在对应敌人头顶，填充色 `#DB6D32`，填充量 = 当前血量 / 最大血量，血量归零即隐藏；详见第 6 节。
 
 默认布局（1920×1080 参考分辨率）：每段 `160×26`、段间 `6`，三段总宽 `492`，与气力条 `492×14` 等长；面板距左 `64` / 距下 `48`；标题字号 18、血值字号 26。以上尺寸、位置、颜色和字号都保存在 `GameHudPanel.prefab` 中，`ui.json` 的 HUD 字段只是生成菜单的初始值；生成后直接改预制体即生效。
 
@@ -49,7 +50,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 
 - `Assets/Scripts/Game/UI/UI_Manager.cs`：面板的唯一入口，只认识 Canvas 和 `BasePanel`。首次 `ShowPanel<T>()` 时按类名从 `Resources/UI` 加载预制体、挂到 Canvas 下、调用一次 `InitPanel()`；之后每次显示走 `ShowMe()`。`HidePanel<T>()` 淡出后销毁并移除缓存；`GetPanel<T>()` 只查询不创建。它挂在场景 HUD Canvas 上，并 `DontDestroyOnLoad`。
 - `Assets/Scripts/Game/UI/BasePanel.cs`：所有面板的基类，只管 CanvasGroup 淡入淡出与交互开关。`Init` 只执行一次，`ShowMe` 每次显示都会执行；淡入淡出时长读 `ui.json` 的 `panelFadeDuration`。
-- `Assets/Scripts/Game/UI/GameHudBootstrap.cs`：进场景后调用 `UI_Manager.Instance.ShowPanel<GameHudPanel>()`，Unity 事件函数 `Start` 在 `PlayerController.Awake` 之后运行，所以面板打开时已经能读到满血。
+- `Assets/Scripts/Game/UI/GameHudBootstrap.cs`：进场景后先调用 `UI_Manager.Instance.ShowPanel<GameHudPanel>()`，再打开敌人血条层 `ShowPanel<EnemyHealthBarPanel>()`；Unity 事件函数 `Start` 在 `PlayerController.Awake` 之后运行，所以面板打开时已经能读到满血。
 - `Assets/Scripts/Game/UI/GameHudPanel.cs`：只负责 HUD 的控件引用、显示/隐藏后的刷新和订阅 `PlayerStatusMgr` 事件；运行时不覆盖控件尺寸、位置或颜色，布局与样式直接使用预制体。它不直接拿 `PlayerController`。
 
 ## 3. 数据从哪来
@@ -96,6 +97,8 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 改 HUD 文案 | `Content/i18n/ui.csv` 的 `hud_health_label`、`hud_stamina_label` | 中英两列都填；重进 Play 生效 |
 | 改面板淡入/淡出时长 | `Content/data/ui.json` 的 `panelFadeDuration` | 重进 Play 生效 |
 | 改颜色、字号、斜切造型 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab`；贴图形状与生成初值才改 `Assets/Editor/GameHudSetup.cs` 的 `BuildPrefab` / `CreateText` / 贴图生成函数后重跑菜单 | 直接改预制体保存后重进 Play 即生效；改生成脚本重跑会覆盖预制体手工修改 |
+| 改敌人血条尺寸、颜色或贴图示 | 直接改 `Assets/Resources/UI/EnemyHealthBarPanel.prefab`；要改生成初值才改 `Assets/Editor/EnemyHealthBarSetup.cs` 后重跑菜单 `ZeroWalker/生成敌人血条（UGUI）` | 直接改预制体保存后重进 Play 即生效；重跑菜单会覆盖手工修改；所有敌人血条共用这个预制体 |
+| 改敌人血条出现条件 | `Assets/Scripts/Game/UI/EnemyHealthBarPanel.cs` 的显示判断，以及 `Assets/Scripts/Game/Enemies/EnemyHealth.cs` 的 `WasHitByPlayerBullet` | 当前只认玩家子弹命中；近战与直接 `TakeDamage` 不显示血条；显示条件在面板轮询中判断 |
 | 重新接 HUD | 菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 幂等；先停止 Play；会保存当前场景。贴图/字体只在缺失时生成，不会覆盖已存在的文件；会按 `ui.json` 重建 `GameHudPanel.prefab`，覆盖预制体上的手工布局/颜色修改 |
 
 ## 5. 已知限制
@@ -107,3 +110,39 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 - **单个 HUD 面板**：`UI_Manager` 会跨场景保留 HUD Canvas（`DontDestroyOnLoad`），当前游戏只有一个场景；如果以后做多场景，需要重新规划哪些 Canvas 常驻。
 - **布局按 1920×1080 设计**：Canvas 使用 `ScaleWithScreenSize`、`matchWidthOrHeight = 0.5`；超宽屏/移动端刘海等安全区适配还没做。
 - **敌人命中反馈只有 HUD 数字和分段变化**：玩家没有受击闪红/停顿等表现。
+- **敌人头顶血条只认玩家子弹**：近战、直接 `TakeDamage` 与满血被一击必杀都不显示；血量归零即隐藏并回收 item，不等死亡动画或回池。面板逐帧轮询 `EnemyHealth.ActiveEnemies`，不是事件驱动，敌人数量很大时会有额外遍历开销。
+- **血条依赖主相机**：屏幕位置用 `Camera.main` 换算，敌人出屏时隐藏；当前只支持默认相机下的显示。
+
+## 6. 敌人头顶血条（UGUI）
+
+### 生成与层级
+
+菜单 **`ZeroWalker/生成敌人血条（UGUI）`**（`Assets/Editor/EnemyHealthBarSetup.cs`）只重建 `Assets/Resources/UI/EnemyHealthBarPanel.prefab`，不改场景，也不重建 `GameHudPanel.prefab`。场景里不预摆血条面板；`GameHudBootstrap` 在打开战斗 HUD 之后调用 `UI_Manager.Instance.ShowPanel<EnemyHealthBarPanel>()`。
+
+```
+EnemyHealthBarPanel（RectTransform + CanvasGroup + EnemyHealthBarPanel）
+└── BarRoot                   全屏容器
+    └── EnemyHealthBarItem    模板（默认失活，运行时复制）
+        ├── Track             暗色底槽 Image
+        └── Fill              #DB6D32 填充 Image（Filled / Horizontal / Left）
+```
+
+模板尺寸 `64×12`，贴图复用 `Assets/ArtRes/UI/HudHealthSegment.png`；Track/Fill 相对模板底部上移 3px 作为视觉留白。颜色、尺寸和贴图都在预制体里，运行时只改 `Fill.fillAmount` 与 item 的位置/显隐。直接修改预制体并保存后重新进 Play 即生效；重跑生成菜单会按脚本初值覆盖预制体。
+
+### 什么时候出现、什么时候消失
+
+- 玩家子弹命中敌人时：`Bullet` 在伤害结算后，对目标上的 `IPlayerBulletHitListener` 调用 `OnPlayerBulletHit()`；`EnemyHealth` 实现这个接口，把 `WasHitByPlayerBullet` 置为 `true`。
+- `EnemyHealthBarPanel.LateUpdate` 每帧只读遍历 `EnemyHealth.ActiveEnemies`。只对 `WasHitByPlayerBullet && !IsDead && Current > 0 && Current < Max` 的敌人显示并更新血条：没有 tracked 时从池中租一个 item，挂到 `BarRoot` 下；`Fill.fillAmount = Current / Max`。未受击、被近战或直接 `TakeDamage` 伤到的敌人不显示；满血被一击必杀也不显示。
+- 血条位置取敌人 `Renderer`（取不到时退回 `Collider2D`）包围盒顶部，作为相对脚底的头顶偏移在首次显示时缓存；之后随敌人 `transform.position` 与相机变换逐帧换算，避免动画让血条上下跳动。屏幕外（或没有主相机）隐藏，回到画面内恢复。
+- 敌人血量归零时 `IsDead` 为真，血条立即隐藏并回收到面板自己的对象池，不等死亡动画播完，也不等敌人回池；回池后的 item 留在 `BarRoot` 下保持失活，等待下一次复用。`WasHitByPlayerBullet` 由 `ResetForPool()` 清零。
+- 敌人对象被取消激活、销毁，或血量回到满值时，即使漏掉事件，面板在下一帧轮询时也会回收对应 item。当前已实现的来源只有玩家子弹；近战与直接调用 `TakeDamage` 都不会点亮血条。
+
+### 为什么这样做
+
+| 决定 | 理由 |
+| --- | --- |
+| 只认玩家子弹命中，不让 `EnemyHealth.Damaged` 直接触发 | 需求明确是“玩家开枪射击，击中对应的敌人”；`Damaged` 同时包含近战、直接扣血等来源，无法区分。使用 `IPlayerBulletHitListener` 只增加子弹到敌人的单向通知，不把 UI 写进 `EnemyHealth` |
+| 用静态 `EnemyHealth.ActiveEnemies` 轮询，不逐个订阅事件 | 对象池会反复启用/失活敌人，按实例订阅要处理取消订阅与复用；面板每帧遍历当前启用的敌人，天然覆盖死亡、回池和复用，且 UI 只读数据 |
+| 独立 `EnemyHealthBarPanel`，不塞进 `GameHudPanel` | 战斗 HUD 只负责玩家状态；敌人血条是另一个屏幕 UI 层，两者都经 `UI_Manager` 缓存，由 `GameHudBootstrap` 负责打开顺序 |
+| 血条 item 由面板池化，模板常驻 | 多敌人连续受击时避免反复 `Instantiate`/`Destroy`；模板失活常驻，item 只在需要时创建并反复复用 |
+| 血条尺寸、颜色放在预制体里 | 遵循 skill 的“控件引用走 Inspector、表现样式留在预制体”；运行时只更新填充比例与位置，和 `GameHudPanel` 的布局策略一致 |

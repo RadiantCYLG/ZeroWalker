@@ -200,6 +200,12 @@ namespace ZeroWalker.Combat
             var damageable = other.GetComponentInParent<IDamageable>();
             if (damageable != null) damageable.TakeDamage(Tuning.damage);
 
+            if (_side == BulletSide.Player)
+            {
+                var listener = other.GetComponentInParent<IPlayerBulletHitListener>();
+                if (listener != null) listener.OnPlayerBulletHit();
+            }
+
             Finish();
         }
 
