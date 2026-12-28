@@ -5,7 +5,7 @@
   "dashDuration": 0.2,
   "dashCooldown": 0.7,
   "moveDeadzone": 0.01,
-  "maxHealth": 200,
+  "maxHealth": 300,
   "meleeDamage": 1,
   "meleeRange": 1.4,
   "limitAimAngle": false,

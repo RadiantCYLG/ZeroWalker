@@ -18,7 +18,7 @@ namespace ZeroWalker.Core.Model
         public float panelFadeDuration = 0.15f;
 
         /// <summary>战斗 HUD 血量条的分段数。</summary>
-        public int hudHealthSegments = 5;
+        public int hudHealthSegments = 3;
 
         /// <summary>战斗 HUD 每段血量条的宽度（像素）。</summary>
         public float hudHealthSegmentWidth = 92f;

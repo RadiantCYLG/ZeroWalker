@@ -28,7 +28,7 @@ namespace ZeroWalker.Core.Model
         public float moveDeadzone = 0.01f;
 
         /// <summary>玩家生命值上限；一局开始时血量回满。</summary>
-        public int maxHealth = 200;
+        public int maxHealth = 300;
 
         /// <summary>近战每次命中造成的伤害。</summary>
         public int meleeDamage = 1;

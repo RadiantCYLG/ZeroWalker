@@ -7,7 +7,7 @@ using ZeroWalker.Player;
 namespace ZeroWalker.UI
 {
     /// <summary>
-    /// 战斗 HUD：左下角显示血量（初始 200）与冲刺气力条。
+    /// 战斗 HUD：左下角显示血量与冲刺气力条。
     /// 数据只从 PlayerStatusMgr 读取；冲刺触发时气力清零，
     /// 用 DoTween 在剩余冷却时间内线性回满。
     /// </summary>

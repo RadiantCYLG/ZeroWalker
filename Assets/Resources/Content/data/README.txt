@@ -195,7 +195,7 @@ player.json —— 玩家移动、冲刺、近战与瞄准的可调数值
   dashDuration    冲刺持续时间（秒）
   dashCooldown    冲刺冷却时间（秒）
   moveDeadzone    移动输入死区（0–1）：输入长度不超过它视为没有移动
-  maxHealth       玩家生命值上限（初始血量，一局开始时回满；HUD 显示 current/max）
+  maxHealth       玩家生命值上限（初始血量，一局开始时回满；默认 300，HUD 显示 current/max，当前每段 100 点）
   meleeDamage     近战每次命中造成的伤害
   meleeRange      近战判定盒长度（米，朝角色正面伸出）
   limitAimAngle   是否启用瞄准角度限制（true/false，默认 false）。
@@ -260,11 +260,11 @@ ui.json —— 屏幕 UI 的尺寸与面板过渡参数
   aimRingSize            准星外圈圆环直径（像素）
   aimDotSize             准星中心圆点直径（像素，不能大于 aimRingSize）
   panelFadeDuration      面板显示/隐藏的淡入淡出时长（秒，0 表示立即切换）
-  hudHealthSegments      HUD 血量条分段数（整数，至少 1；默认 5）
+  hudHealthSegments      HUD 血量条分段数（整数，至少 1；默认 3，与 maxHealth 300 对应每段 100 点）
   hudHealthSegmentWidth  每段血量条的宽度（像素）
   hudHealthSegmentHeight 每段血量条的高度（像素）
   hudHealthSegmentGap    相邻血量段之间的间隙（像素）
   hudStaminaBarWidth     冲刺气力条宽度（像素）
   hudStaminaBarHeight    冲刺气力条高度（像素）
 
-  说明：hudHealthSegments 只在生成预制体时决定血条分成几段（GameHudPanel 按预制体里的分段数组长度分段），改了它要重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 重建预制体；其余 HUD 尺寸与间隙由 GameHudPanel 运行时直接读表生效。改完同样要退出 Play 再进（ContentLoader.Current 有缓存）。
+  说明：hudHealthSegments 只在生成预制体时决定血条分成几段（GameHudPanel 按预制体里的分段数组长度分段），改了它要重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` 重建预制体；其余 HUD 尺寸与间隙由 GameHudPanel 运行时直接读表生效。默认 `maxHealth=300`、`hudHealthSegments=3`，每段表示 100 点生命；改 `maxHealth` 时按 `maxHealth / 100` 同步改 `hudHealthSegments` 并重跑菜单重建预制体，才能保持每段 100 点。改完同样要退出 Play 再进（ContentLoader.Current 有缓存；生成前会先重新加载）。

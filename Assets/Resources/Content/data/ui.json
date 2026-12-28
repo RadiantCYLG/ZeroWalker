@@ -2,7 +2,7 @@
   "aimRingSize": 64,
   "aimDotSize": 6,
   "panelFadeDuration": 0.15,
-  "hudHealthSegments": 5,
+  "hudHealthSegments": 3,
   "hudHealthSegmentWidth": 92,
   "hudHealthSegmentHeight": 26,
   "hudHealthSegmentGap": 8,

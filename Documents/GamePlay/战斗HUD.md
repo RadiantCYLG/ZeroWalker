@@ -8,7 +8,7 @@
 
 HUD 固定在画面左下角，分两行，背后有一块只向左侧保留可读性的暗色渐隐底板：
 
-- **生命体征**：`生命体征` 标题 + 五段白色斜切血条 + `当前/上限` 数值（开局 `200/200`）。每段是独立的 `Image`，当前生命值不够一整段时该段从左向右部分填充，不是整段直接熄灭。
+- **生命体征**：`生命体征` 标题 + 三段白色斜切血条 + `当前/上限` 数值（开局 `300/300`）。每段表示 100 点生命值，是独立的 `Image`；当前生命值不够一整段时该段从左向右部分填充，不是整段直接熄灭。
 - **时序能量**：`时序能量` 标题 + 青蓝色斜切气力条。满气力表示可以冲刺；触发冲刺时立刻清空，随后在冲刺冷却时长内线性回满。
 - 整个 HUD 不接鼠标（控件 `raycastTarget = false`）；面板第一次打开时按 `panelFadeDuration` 淡入。
 - 视觉参考用户提供截图的暗色科幻风格（`生命体征` / `时序能量` 标签、白色分段条、青蓝长条），只做左下角 HUD，不复制截图里的作战波次、小地图等元素。
@@ -38,7 +38,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 │   ├── Segment_0         暗色轨道 Image
 │   │   └── Fill          白色填充 Image（Filled / Horizontal / Left）
 │   ├── …
-│   └── Segment_4
+│   └── Segment_2
 ├── HealthValue           当前/上限
 ├── StaminaLabel          时序能量
 └── StaminaBar            暗色轨道 Image
@@ -57,15 +57,15 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 显示内容 | 数据来源 | 怎么到 HUD |
 | --- | --- | --- |
 | 当前生命 / 生命上限 | `Core/Rules/Health`，一局状态放在 `PlayerStatusMgr` | `PlayerController.Awake` 调 `PlayerStatusMgr.ResetHealth(Tuning.maxHealth)`；敌人命中经 `IDamageable` → `PlayerController.TakeDamage` → `PlayerStatusMgr.ApplyDamage` → 广播 `HealthChanged(current, max)` → `GameHudPanel.SetHealth` |
-| 生命上限 | `player.json` 的 `maxHealth`（默认 200） | `ContentLoader` → `PlayerTuning.maxHealth` |
+| 生命上限 | `player.json` 的 `maxHealth`（默认 300） | `ContentLoader` → `PlayerTuning.maxHealth` |
 | 气力条位置 | `DashCooldown` 冷却剩余/总时长 | `PlayerController.BeginDash` 启动冷却并调 `PlayerStatusMgr.NotifyDashStarted(duration)` → 广播 `DashStarted(duration)` → 气力立刻置 0 并开始恢复；`PlayerController.Update` 每帧调 `SetDashRecovery(remaining, duration)` 保存进度 |
 | 文案 | `ui.csv` 的 `hud_health_label` / `hud_stamina_label` | `ContentLoader.GetText(key)`（当前只取中文列，`en` 列留给以后做语言切换） |
 | 血条/气力条尺寸、面板淡入时长 | `ui.json` 的 `hudHealth*` / `hudStamina*` / `panelFadeDuration` | `GameHudPanel.ApplyLayout` 与 `BasePanel` 运行时读表 |
 
 ### 分段血条公式
 
-设当前生命 `current`、上限 `max`、分段数 `n`（默认 5，每段 40 点血）：第 `i` 段覆盖 `[max*i/n, max*(i+1)/n)`，填充量为
-`Clamp01((current - 段起点) / 段长度)`。例如 `134/200` 时五段填充为 `1, 1, 1, 0.35, 0`；满血五段都是 `1`，0 血五段都是 `0`。
+设当前生命 `current`、上限 `max`、分段数 `n`（默认 3，每段 100 点血）：第 `i` 段覆盖 `[max*i/n, max*(i+1)/n)`，填充量为
+`Clamp01((current - 段起点) / 段长度)`。例如 `250/300` 时三段填充为 `1, 1, 0.5`；满血三段都是 `1`，0 血三段都是 `0`。
 
 ### 冲刺气力条
 
@@ -80,7 +80,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 决定 | 理由 |
 | --- | --- |
 | 加 `PlayerStatusMgr`，HUD 不直接碰 `PlayerController` | HUD 只需要「当前状态 + 变化事件」，不需要知道状态机、刚体、输入；将来加别的界面（结算、调试面板）也能订阅同一份数据。这也是 skill 要求的「Data / Manager / Object 分层」 |
-| 血条用 `Image.fillAmount` 分段，不整段染色 | 一段 40 点血也能看出掉了多少；参考图的视觉语言是连续分段条，纯开关式会丢掉「边缘那一段还剩多少」的信息 |
+| 血条用 `Image.fillAmount` 分段，不整段染色 | 一段 100 点血也能看出掉了多少；参考图的视觉语言是连续分段条，纯开关式会丢掉「边缘那一段还剩多少」的信息 |
 | 气力条映射 `DashCooldown` 而不是独立计时 | 冷却已经在 `PlayerController` 里跨状态计真实时间了；独立计时会跟真正的可冲刺状态漂移（例如冷却 0.7 秒、冲刺动画 0.2 秒时不能对齐） |
 | 用 DoTween 核心库，不依赖 DOTween UI 模块 | 项目里的 DoTween 是预编译 DLL，没有跟随 asmdef 引用模块源码；`DOTween.To` 已能完成填充值动画，不额外引第三方源码依赖 |
 | 面板实例按类名从 `Resources/UI` 加载 | skill 约定的「类名 = 脚本名 = 预制体名」；`UI_Manager` 不持有场景引用，生成脚本只负责接线，重跑即可复现 |
@@ -90,9 +90,9 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 
 | 想做的事 | 改哪里 | 要注意 |
 | --- | --- | --- |
-| 改血量上限 | `Content/data/player.json` 的 `maxHealth` | 重进 Play 生效，HUD 会显示 `maxHealth/maxHealth` 并重新按分段显示 |
+| 改血量上限 | `Content/data/player.json` 的 `maxHealth` | 重进 Play 生效，HUD 会显示 `maxHealth/maxHealth` 并重新按分段显示；若要保持每段 100 点，同时按 `maxHealth / 100` 改 `ui.json` 的 `hudHealthSegments` 并重跑生成菜单重建预制体 |
 | 改 HUD 尺寸、段间距、气力条尺寸 | `Content/data/ui.json` 的 `hudHealthSegmentWidth/Height/Gap`、`hudStaminaBarWidth/Height` | 重进 Play 生效（`ContentLoader.Current` 有缓存） |
-| 改血条分段数 | `Content/data/ui.json` 的 `hudHealthSegments` 后重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 分段数组长度在生成预制体时确定，只改表不重建预制体不会新增/删除分段；重跑菜单会重建 `GameHudPanel.prefab` 并保存场景 |
+| 改血条分段数 | `Content/data/ui.json` 的 `hudHealthSegments` 后重跑菜单 `ZeroWalker/生成战斗 HUD（UGUI）` | 分段数组长度在生成预制体时确定，只改表不重建预制体不会新增/删除分段；当前默认 3 段、每段 100 点；重跑菜单会重建 `GameHudPanel.prefab` 并保存场景 |
 | 改 HUD 文案 | `Content/i18n/ui.csv` 的 `hud_health_label`、`hud_stamina_label` | 中英两列都填；重进 Play 生效 |
 | 改面板淡入/淡出时长 | `Content/data/ui.json` 的 `panelFadeDuration` | 重进 Play 生效 |
 | 改颜色、字号、斜切造型 | `Assets/Editor/GameHudSetup.cs` 的 `BuildPrefab` / `CreateText` / 贴图生成函数 | 这些是表现参数，随预制体和生成脚本保存；改完重跑菜单重建预制体 |
@@ -100,7 +100,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 
 ## 5. 已知限制
 
-- **有血量但没有死亡流程**：血量可以被打到 0，HUD 会显示 `0/200`、血条全空，但玩家仍可行动；没有受击硬直、无敌帧、死亡与重开。
+- **有血量但没有死亡流程**：血量可以被打到 0，HUD 会显示 `0/300`、血条全空，但玩家仍可行动；没有受击硬直、无敌帧、死亡与重开。
 - **分段数不是纯运行时参数**：`hudHealthSegments` 只在生成预制体时决定分段数组长度，改完要重跑菜单；尺寸和间隙是运行时读表的。
 - **样式不是纯表驱动**：颜色、字号、斜切形状由生成脚本和预制体保存；`ui.json` 只管尺寸、分段数、淡入时长。
 - **只有中文**：`ContentLoader.GetText` 当前固定读 `ui.csv` 的 `zh` 列，`en` 列已预留但没有切换入口。

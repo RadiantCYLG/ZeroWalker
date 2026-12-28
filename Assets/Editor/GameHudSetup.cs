@@ -47,6 +47,9 @@ namespace ZeroWalker.EditorTools
                 return;
             }
 
+            // 编辑器里改完 JSON 后直接重跑菜单时，重新读盘，避免沿用 ContentLoader 的缓存。
+            ContentLoader.Reload();
+
             if (EditorSceneManager.GetActiveScene().path != ScenePath)
             {
                 EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
