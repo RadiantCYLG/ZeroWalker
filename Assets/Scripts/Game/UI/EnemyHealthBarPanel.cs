@@ -5,7 +5,7 @@ using ZeroWalker.Enemies;
 namespace ZeroWalker.UI
 {
     /// <summary>
-    /// 敌人头顶迷你血条层：只读查询 <see cref="EnemyHealth"/>，敌人被玩家子弹命中掉血后显示，
+    /// 敌人头顶迷你血条层：只读查询 <see cref="EnemyHealth"/>，敌人掉血后显示，
     /// 血量归零或对象失活时回收血条；血条对象由本面板池化复用。
     /// </summary>
     [DisallowMultipleComponent]
@@ -58,7 +58,7 @@ namespace ZeroWalker.UI
             foreach (var pair in _tracked)
             {
                 var enemy = pair.Key;
-                if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead || !enemy.WasHitByPlayerBullet ||
+                if (enemy == null || !enemy.isActiveAndEnabled || enemy.IsDead ||
                     enemy.Current <= 0 || enemy.Current >= pair.Value.MaxHealth)
                 {
                     _stale.Add(enemy);
@@ -80,7 +80,7 @@ namespace ZeroWalker.UI
             for (var i = 0; i < enemies.Count; i++)
             {
                 var enemy = enemies[i];
-                if (enemy == null || _tracked.ContainsKey(enemy) || enemy.IsDead || !enemy.WasHitByPlayerBullet)
+                if (enemy == null || _tracked.ContainsKey(enemy) || enemy.IsDead)
                 {
                     continue;
                 }

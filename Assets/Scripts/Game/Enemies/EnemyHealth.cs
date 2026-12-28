@@ -17,11 +17,10 @@ namespace ZeroWalker.Enemies
     /// <summary>
     /// 敌人血量（逻辑层）。实现 <see cref="IDamageable"/>，子弹只认接口不认具体敌人类型。
     /// 死亡时关掉子碰撞体并广播事件；闪色、死亡动画与回池这些表现交给各自的视图组件（<see cref="MeleeEnemyView"/> / <see cref="RangedEnemyView"/>）订阅。
-    /// 同时实现 <see cref="IPlayerBulletHitListener"/>，记录是否被玩家子弹命中，供敌人血条等表现层查询。
     /// 对象池复用前由 <see cref="EnemyAgent.ResetForReuse"/> 调用 <see cref="ResetForPool"/> 恢复血量、死亡标记与碰撞体。
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class EnemyHealth : MonoBehaviour, IDamageable, IPlayerBulletHitListener
+    public sealed class EnemyHealth : MonoBehaviour, IDamageable
     {
         [Tooltip("敌人种类：决定血量取 enemies.json 的哪一段")]
         [SerializeField] private EnemyKind kind = EnemyKind.Melee;
@@ -40,13 +39,9 @@ namespace ZeroWalker.Enemies
         private Health _health;
         private Collider2D[] _colliders;
         private bool _dead;
-        private bool _hitByPlayerBullet;
 
         /// <summary>是否已经死亡（尸体不再受击）。</summary>
         public bool IsDead => _dead;
-
-        /// <summary>是否被玩家子弹命中过（对象池复用时重置），供敌人血条判断是否显示。</summary>
-        public bool WasHitByPlayerBullet => _hitByPlayerBullet;
 
         /// <summary>当前血量（只读，调试用）。</summary>
         public int Current => _health != null ? _health.Current : 0;
@@ -80,20 +75,10 @@ namespace ZeroWalker.Enemies
             Active.Remove(this);
         }
 
-        /// <summary>玩家子弹命中后由 <see cref="Bullet"/> 调用；死亡后忽略。</summary>
-        public void OnPlayerBulletHit()
-        {
-            if (!_dead)
-            {
-                _hitByPlayerBullet = true;
-            }
-        }
-
         /// <summary>对象池复用前调用：回满血、清除死亡标记、重新打开死亡时关掉的碰撞体。</summary>
         public void ResetForPool()
         {
             _dead = false;
-            _hitByPlayerBullet = false;
             _health = new Health(Max);
 
             if (_colliders == null)
