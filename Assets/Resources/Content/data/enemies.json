@@ -25,6 +25,6 @@
     "fireCooldown": 1.2,
     "shotsPerAttack": 2,
     "shotInterval": 0.2,
-    "bulletSpeed": 12.0
+    "bulletSpeed": 9.6
   }
 }
