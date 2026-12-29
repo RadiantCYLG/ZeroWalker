@@ -219,6 +219,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>远程敌人攻击动画判定为「上/下」的扇形角度：相对正上/正下方多少度以内，默认 45 度。</summary>
         public float rangedVerticalAimAngle = 45f;
 
+        /// <summary>1 技能 Skill_01 动画的最长播放时间（秒）：原动画更长时等比加速，玩家在此时长内恢复行动。</summary>
+        public float skill1MaxDuration = 0.5f;
+
         public void Validate(List<string> problems)
         {
             if (defaultMix < 0f)
@@ -239,6 +242,11 @@ namespace ZeroWalker.Core.Model
             if (rangedVerticalAimAngle < 0f || rangedVerticalAimAngle > 90f)
             {
                 problems.Add("animation.rangedVerticalAimAngle 必须在 0–90 之间");
+            }
+
+            if (skill1MaxDuration < 0.1f || skill1MaxDuration > 5f)
+            {
+                problems.Add("animation.skill1MaxDuration 必须在 [0.1, 5] 之间");
             }
         }
     }

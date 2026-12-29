@@ -1,9 +1,11 @@
 using UnityEngine;
+using ZeroWalker.Framework.Content;
 
 namespace ZeroWalker.Player.States
 {
     /// <summary>
     /// 1 技能状态：进入时向准星方向发射一束贯穿激光，并播放一次 Spine 的 Skill_01 动画，动画期间原地不动。
+    /// 动画按 animation.json 的 skill1MaxDuration 限时加速播完（默认 0.5 秒），随后立刻恢复行动。
     /// 技能冷却与 HUD 遮罩由 PlayerController.BeginSkill1 在进入状态时启动。
     /// </summary>
     public class PlayerSkill1State : PlayerState
@@ -18,8 +20,15 @@ namespace ZeroWalker.Player.States
             Player.StopMovement();
             Player.BeginSkill1();
             Player.FireLaser();
-            Player.Animation.Play(PlayerAnimations.Skill01, false);
-            _duration = Mathf.Max(Player.Animation.GetDuration(PlayerAnimations.Skill01), 0.1f);
+
+            // 数学保护：配置异常或动画缺失时仍保留 0.1 秒，避免同一帧内反复进出状态。
+            var maxDuration = ContentLoader.Current.animation.skill1MaxDuration;
+            if (maxDuration < 0.1f) maxDuration = 0.1f;
+
+            var naturalDuration = Mathf.Max(Player.Animation.GetDuration(PlayerAnimations.Skill01), 0.1f);
+            var playTimeScale = naturalDuration > maxDuration ? naturalDuration / maxDuration : 1f;
+            Player.Animation.Play(PlayerAnimations.Skill01, false, -1f, playTimeScale);
+            _duration = Mathf.Min(naturalDuration, maxDuration);
             _elapsed = 0f;
         }
 

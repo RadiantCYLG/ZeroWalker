@@ -122,7 +122,7 @@ $schema = @{
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
     'effects.json'   = @('muzzleFlash', 'muzzleGlowFlash', 'hitFlash', 'hitGlowFlash', 'hitEffectTint', 'hitEffectDestroyDelay', 'bulletFx', 'playerShadow')
-    'animation.json' = @('defaultMix', 'moveTimeScale', 'meleeMoveTimeScale', 'rangedVerticalAimAngle')
+    'animation.json' = @('defaultMix', 'moveTimeScale', 'meleeMoveTimeScale', 'rangedVerticalAimAngle', 'skill1MaxDuration')
     'muzzle.json'    = @('fallbackOffset')
     'assets.json'    = @('spine', 'meleeEnemy', 'rangedEnemy')
 }
@@ -469,6 +469,7 @@ if ($content.ContainsKey('animation.json')) {
     Check-Range 'animation.moveTimeScale' $a.moveTimeScale 0.1 4
     Check-Range 'animation.meleeMoveTimeScale' $a.meleeMoveTimeScale 0.1 4
     Check-Range 'animation.rangedVerticalAimAngle' $a.rangedVerticalAimAngle 0 90
+    Check-Range 'animation.skill1MaxDuration' $a.skill1MaxDuration 0.1 5
 }
 
 if ($content.ContainsKey('muzzle.json')) {
