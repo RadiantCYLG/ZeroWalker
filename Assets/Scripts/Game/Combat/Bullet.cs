@@ -169,6 +169,15 @@ namespace ZeroWalker.Combat
             var angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
+            // 池给出的位置是枪口，但弹体以中心为枢轴；把中心沿飞行方向前移半个弹体长度，
+            // 让激光尾部正好贴着枪口出现，而不是以枪口为中心向后穿回角色。
+            var halfLength = _renderer != null && _renderer.sprite != null
+                ? _renderer.sprite.bounds.extents.x * Mathf.Abs(transform.lossyScale.x)
+                : 0f;
+            var launchPosition = transform.position + (Vector3)(_direction * halfLength);
+            transform.position = launchPosition;
+            if (_body != null) _body.position = launchPosition;
+
             _body.velocity = _direction * _speed;
 
             Launched?.Invoke(ShotColor);
