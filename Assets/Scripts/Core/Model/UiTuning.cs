@@ -38,6 +38,15 @@ namespace ZeroWalker.Core.Model
         /// <summary>击杀图标/计数显示后，多久没有新击杀就开始淡出（秒）。</summary>
         public float hudKillHoldDuration = 2f;
 
+        /// <summary>击杀图标每次击杀时放大的峰值倍数（1 表示不放大）。</summary>
+        public float hudKillIconPunchScale = 1.25f;
+
+        /// <summary>击杀图标放大到峰值所用时长（秒）。</summary>
+        public float hudKillIconPunchUpDuration = 0.08f;
+
+        /// <summary>击杀图标从峰值恢复到原大小所用时长（秒）。</summary>
+        public float hudKillIconPunchDownDuration = 0.12f;
+
         public void Validate(List<string> problems)
         {
             if (aimRingSize <= 0f) problems.Add("ui.aimRingSize 必须大于 0");
@@ -54,6 +63,9 @@ namespace ZeroWalker.Core.Model
             if (hudStaminaBarWidth <= 0f) problems.Add("ui.hudStaminaBarWidth 必须大于 0");
             if (hudStaminaBarHeight <= 0f) problems.Add("ui.hudStaminaBarHeight 必须大于 0");
             if (hudKillHoldDuration < 0f) problems.Add("ui.hudKillHoldDuration 不能为负数");
+            if (hudKillIconPunchScale < 1f) problems.Add("ui.hudKillIconPunchScale 不能小于 1");
+            if (hudKillIconPunchUpDuration < 0f) problems.Add("ui.hudKillIconPunchUpDuration 不能为负数");
+            if (hudKillIconPunchDownDuration < 0f) problems.Add("ui.hudKillIconPunchDownDuration 不能为负数");
         }
     }
 }

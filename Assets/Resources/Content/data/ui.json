@@ -1,6 +1,6 @@
 {
   "aimRingSize": 64,
-  "aimDotSize": 6,
+  "aimDotSize": 12,
   "panelFadeDuration": 0.15,
   "hudHealthSegments": 3,
   "hudHealthSegmentWidth": 160,
@@ -8,5 +8,8 @@
   "hudHealthSegmentGap": 6,
   "hudStaminaBarWidth": 492,
   "hudStaminaBarHeight": 14,
-  "hudKillHoldDuration": 2
+  "hudKillHoldDuration": 2,
+  "hudKillIconPunchScale": 1.25,
+  "hudKillIconPunchUpDuration": 0.08,
+  "hudKillIconPunchDownDuration": 0.12
 }

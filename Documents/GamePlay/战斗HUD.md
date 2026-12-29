@@ -11,7 +11,7 @@ HUD 固定在画面左下角，分两行，背后有一块只向左侧保留可�
 - **生命体征**：`生命体征` 标题 + 三段白色斜切血条 + `当前/上限` 数值（开局 `300/300`）。每段表示 100 点生命值，是独立的 `Image`；当前生命值不够一整段时该段从左向右部分填充，不是整段直接熄灭。
 - **冲刺体力**：`冲刺体力` 标题 + 淡黄色斜切气力条。满体力表示可以冲刺；触发冲刺时立刻清空，随后在冲刺冷却时长内线性回满。
 - **Q / F 技能冷却遮罩**：Q/F 图标下方各有一个遮罩 `Image`，节点名 `Skill01_Mask` / `Skill02_Mask`。可用时遮罩不覆盖图标（`fillAmount = 0`，图标显示预制体上的淡黄色原图）；释放技能时遮罩立即铺满（`1`），随后在对应冷却时长内线性回落到 `0`，图标重新完全露出。Q 技能冷却默认 6 秒，F 技能冷却默认 12 秒。
-- **击杀反馈**：`Kill_Icon`（击杀图标）与 `KillNum`（击杀计数文本，内容为 `ui.csv` 的 `hud_kill_prefix` + 当前次数，即 `x0`/`x1`/`x2` …）默认完全透明（alpha = 0）。玩家击杀敌人时，两者从 alpha 0 淡入到 1 并显示当前累计击杀数；`hudKillHoldDuration`（默认 2 秒）内没有新的击杀则淡出回完全透明；期间再次击杀会刷新 2 秒计时并累加数字；击杀数在进入场景/重新 Play 时从 0 开始，在当前场景中累计。
+- **击杀反馈**：`Kill_Icon`（击杀图标）与 `KillNum`（击杀计数文本，内容为 `ui.csv` 的 `hud_kill_prefix` + 当前次数，即 `x0`/`x1`/`x2` …）默认完全透明（alpha = 0）。玩家击杀敌人时，两者从 alpha 0 淡入到 1 并显示当前累计击杀数；`hudKillHoldDuration`（默认 2 秒）内没有新的击杀则淡出回完全透明；期间再次击杀会刷新 2 秒计时并累加数字；击杀数在进入场景/重新 Play 时从 0 开始，在当前场景中累计。每次击杀时 `Kill_Icon` 还会从预制体原缩放短暂放大到 `hudKillIconPunchScale` 倍（默认 1.25），再按两段时长迅速恢复原大小；只缩放图标，`KillNum` 只参与淡入淡出。
 - 整个 HUD 不接鼠标（控件 `raycastTarget = false`）；面板第一次打开时按 `panelFadeDuration` 淡入。
 - 视觉参考用户提供截图的暗色科幻风格（`生命体征` / `冲刺体力` 标签、白色分段条、淡黄长条），只做左下角 HUD，不复制截图里的作战波次、小地图等元素。
 - **敌人头顶血条**：是另一个屏幕面板 `EnemyHealthBarPanel`，不是左下角 HUD 的子物体；敌人受到伤害掉血后出现在对应敌人头顶，填充色 `#DB6D32`，填充量 = 当前血量 / 最大血量，血量归零即隐藏；详见第 6 节。
@@ -107,6 +107,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 - 两个控件在 `Init` 时保存预制体上的原始颜色并把 alpha 置 0，`KillNum.text` 先填 `x0`；开局不显示；`GameHudPanel` 只序列化 `killIcon`（`Kill_Icon` 的 `Image`）与 `killNum`（`KillNum` 的 `Text`）两个引用；
 - 击杀事件链：`EnemyHealth.TakeDamage` 把血量打到 0 → 先广播 `Died`，再广播 `AnyDied` → `KillCounterMgr`（纯 C# 单例，由静态 `EnemyHealth.AnyDied` 驱动，不挂场景对象）把 `KillCount` 加一并广播 `KillCountChanged` → `GameHudPanel` 更新文本为 `hud_kill_prefix + KillCount`（当前前缀是 `x`）；
 - 收到计数变化且 `count > 0` 时，把「隐藏计时」清零并启动显示：用 DoTween 核心库 `DOTween.To` 在 `panelFadeDuration`（默认 0.15 秒）内把图标与计数的 alpha 从当前值补到 1（`SetUpdate(true)`）；如果新击杀发生在淡出途中，就从当前 alpha 反向补回 1 并重新开始 2 秒保持；
+- 每次 `count > 0` 的事件都会单独对 `Kill_Icon` 播一次放大回弹：用 DoTween `Sequence` 的 `DOScale` 从预制体原缩放放大到 `hudKillIconPunchScale` 倍（默认 1.25，`hudKillIconPunchUpDuration` 默认 0.08 秒、`Ease.OutQuad`），再恢复到原大小（`hudKillIconPunchDownDuration` 默认 0.12 秒、`Ease.OutQuad`），`SetUpdate(true)`；连续击杀会先杀掉上一段序列并从原缩放重新开始，重置/隐藏/销毁时恢复原大小并终止序列；只缩放 `Kill_Icon`，不缩放 `KillNum`；
 - `Update` 仅在完全显示或淡入阶段累计无击杀时间；达到 `hudKillHoldDuration`（默认 2 秒）后用同样的 DoTween 时长把两者 alpha 补到 0，完成后停表；淡出途中再次击杀会重新开始保持计时；
 - 计数在 `PlayerController.Awake` 调 `KillCounterMgr.Reset()` 归零（同一场景重新进 Play 也会重置）；当前地图场景内的多次击杀累加，不跨场景持久化；
 - 初始 alpha、目标颜色与图标/文本位置由预制体决定；`GameHudPanel.Update` 每帧只改 alpha；文本使用 `ui.csv` 的 `hud_kill_prefix`，不写死在代码里。`KillCounterMgr.Reset()` 在 `KillCount` 非 0 时归零并广播 0，HUD 收到 0 立即隐藏并停表；`Init` / `ShowMe` 也会主动重置到隐藏态。保持计时使用 `unscaledTime`，暂停时仍会推进。
@@ -122,7 +123,9 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 技能遮罩由 `PlayerStatusMgr` 的 Started 事件启动、`ShowMe` 按恢复进度续接 | 遮罩是冷却进度的表现，不应另存一份计时器。事件保证「真正释放」才启动；`ShowMe` 读取唯一数据源续接，避免面板重建/隐藏期间进度不同步 |
 | 技能遮罩引用放预制体（`Skill01_Mask` / `Skill02_Mask`），不通过节点名查找 | 符合 UGUI skill 的 Inspector 引用约定；技能区的图标、位置、颜色由用户手工维护，运行时不覆盖。代价是重跑 `GameHudSetup` 会重建预制体并清空引用，因此文档与菜单必须明确提醒不要随意重跑 |
 | 击杀计数用独立 `KillCounterMgr`，不让 HUD 自己遍历敌人 | 计数是玩法事实，不属于某个面板；通过 `EnemyHealth.AnyDied` 单点累加，HUD 只订阅变化。场景内的敌人死亡是唯一来源，后续结算/存档也能复用同一计数 |
-| 击杀反馈用 `Kill_Icon` / `KillNum` 两个序列化引用 + alpha 动画 | 图标与文本分属 Image/Text，统一淡入淡出能一起隐藏；初始/目标颜色由预制体控制，运行时只改 alpha，不覆盖美术样式。2 秒保持时长放 `ui.json`，淡入淡出复用手感面板的 `panelFadeDuration`，避免新增第二套时长 |
+| 击杀反馈用 `Kill_Icon` / `KillNum` 两个序列化引用 + alpha 动画 | 图标与文本分属 Image/Text，统一淡入淡出能一起隐藏；初始/目标颜色由预制体控制，运行时只改 alpha，不覆盖美术样式。2 秒保持时长放 `ui.json`，淡入淡出复用手感面板的 `panelFadeDuration`，避免新增第二套时长。击杀图标的放大回弹复用同一计数事件，但用独立的 `Sequence` + `DOScale`，峰值倍数与两段时长放 `ui.json`，只缩放 `Kill_Icon`，不影响计数文本 |
+| 击杀图标放大回弹用 DoTween `Sequence`、基准取预制体原缩放 | 先放后缩是两段连续动画，`Sequence` 比两个独立 Tween 更不容易在快速连杀时留下半途状态；每次触发前杀掉上一段并恢复原缩放，避免缩放累乘；只改 `localScale`，与 alpha 淡入淡出走不同属性，互不覆盖 |
+| 击杀图标放大动画可配置且允许关闭 | `hudKillIconPunchScale` 默认 1.25，`hudKillIconPunchUpDuration` / `hudKillIconPunchDownDuration` 默认 0.08/0.12 秒，均放 `ui.json`；峰值 1 或时长为 0 等价于关闭或缩短动画，无需改代码 |
 | 面板实例按类名从 `Resources/UI` 加载 | skill 约定的「类名 = 脚本名 = 预制体名」；`UI_Manager` 不持有场景引用，生成脚本只负责接线，重跑即可复现 |
 | 不用 TextMeshPro | 项目没有导入 TMP Essential Resources；引入会新增依赖资源。legacy UGUI `Text` 在 Unity 2022.3 + UGUI 1.0.0 中开箱可用，配思源黑体足以呈现参考图的字形 |
 
@@ -138,6 +141,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 | 改技能图标、遮罩位置/大小/颜色/填充方式 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab` 的 `Skill01_Icon` / `Skill01_Mask` / `Skill01_KeyTxt` / `Skill02_Icon` / `Skill02_Mask` / `Skill02_KeyTxt` | 不要重跑 `GameHudSetup`（会重建整个 HUD 并清空 `Skill01_Mask` / `Skill02_Mask` 引用）；遮罩必须是 `Image` 且绑定到 `GameHudPanel` 的对应字段；图标、遮罩颜色与位置全部预制体生效 |
 | 改技能冷却时长或防御/护罩数值 | `Content/data/player.json` 的 `skill1Cooldown`、`skill2Cooldown`、`skill2DefenseDuration`、`skill2DefenseBonus`、`defense` | 玩家角色规则见 [玩家角色控制.md](玩家角色控制.md)；HUD 遮罩会按 `PlayerStatusMgr` 的时长自动跟随，不用改预制体；改完重进 Play 生效 |
 | 改击杀反馈保持时长 | `Content/data/ui.json` 的 `hudKillHoldDuration` | 保持完整显示的时长（秒，默认 2；0 合法但意味着无新击杀时立即淡出）；淡入淡出时长仍复用 `panelFadeDuration`；改完重进 Play 生效 |
+| 改击杀图标放大回弹 | `Content/data/ui.json` 的 `hudKillIconPunchScale` / `hudKillIconPunchUpDuration` / `hudKillIconPunchDownDuration` | 峰值倍数（默认 1.25；1 表示不放大）、放大到峰值的时长（默认 0.08 秒）与恢复原大小的时长（默认 0.12 秒）；只作用于 `Kill_Icon`，`KillNum` 不缩放；改完重进 Play 生效 |
 | 改击杀图标/计数的位置、字号、颜色或层级 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab` 的 `Kill_Icon` / `KillNum` | 图标是 `Image`、计数是 `Text`；`GameHudPanel` 上的 `killIcon` / `killNum` 必须继续指向这两个节点；不要重跑 `GameHudSetup`，否则引用清空、布局被重建 |
 | 改颜色、字号、斜切造型 | 直接改 `Assets/Resources/UI/GameHudPanel.prefab`；贴图形状与生成初值才改 `Assets/Editor/GameHudSetup.cs` 的 `BuildPrefab` / `CreateText` / 贴图生成函数后重跑菜单 | 直接改预制体保存后重进 Play 即生效；改生成脚本重跑会覆盖预制体手工修改 |
 | 改敌人血条尺寸、颜色或贴图示 | 直接改 `Assets/Resources/UI/EnemyHealthBarPanel.prefab`；要改生成初值才改 `Assets/Editor/EnemyHealthBarSetup.cs` 后重跑菜单 `ZeroWalker/生成敌人血条（UGUI）` | 直接改预制体保存后重进 Play 即生效；重跑菜单会覆盖手工修改；所有敌人血条共用这个预制体 |

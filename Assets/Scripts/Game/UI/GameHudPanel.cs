@@ -12,6 +12,7 @@ namespace ZeroWalker.UI
     /// 布局与样式直接使用预制体；数据只从 PlayerStatusMgr 读取。
     /// 冲刺触发时体力清零，用 DoTween 在剩余冷却时间内线性回满；
     /// 技能释放时对应遮罩立刻铺满，再在冷却时长内用 DoTween 线性降到 0。
+    /// 每次击杀时击杀图标从预制体原大小短暂放大，再用 DoTween 迅速恢复。
     /// </summary>
     public class GameHudPanel : BasePanel
     {
@@ -29,6 +30,8 @@ namespace ZeroWalker.UI
         private Tween _skill1Tween;
         private Tween _skill2Tween;
         private Tween _killTween;
+        private Tween _killIconPunchTween;
+        private Vector3 _killIconBaseScale = Vector3.one;
         private float _stamina01 = 1f;
         private float _skill1Fill;
         private float _skill2Fill;
@@ -49,6 +52,7 @@ namespace ZeroWalker.UI
             {
                 _killIconBaseColor = killIcon.color;
                 _killIconBaseColor.a = 1f;
+                _killIconBaseScale = killIcon.rectTransform.localScale;
             }
 
             if (killNum != null)
@@ -99,6 +103,7 @@ namespace ZeroWalker.UI
             KillSkill1Tween();
             KillSkill2Tween();
             KillKillTween();
+            KillKillIconPunchTween();
             base.OnDestroy();
         }
 
@@ -114,11 +119,14 @@ namespace ZeroWalker.UI
             if (count <= 0)
             {
                 _killShowing = false;
+                KillKillIconPunchTween();
+                ApplyKillIconBaseScale();
                 StartKillVisibility(0f);
                 return;
             }
 
             _killHideAt = Time.unscaledTime + ContentLoader.Current.ui.hudKillHoldDuration;
+            PlayKillIconPunch();
             if (_killShowing)
             {
                 return;
@@ -210,6 +218,8 @@ namespace ZeroWalker.UI
             SetKillText(KillCounterMgr.Instance.KillCount);
             _killShowing = false;
             KillKillTween();
+            KillKillIconPunchTween();
+            ApplyKillIconBaseScale();
             _killAlpha = 0f;
             ApplyKillAlpha();
         }
@@ -279,6 +289,55 @@ namespace ZeroWalker.UI
             }
 
             _killTween = null;
+        }
+
+        /// <summary>
+        /// 每次击杀时把 Kill_Icon 从预制体原大小放大到峰值，再迅速恢复原大小。
+        /// 用 Sequence 保证“放大 → 恢复”是一段连续动画；重复击杀先杀掉上一段，
+        /// 从当前缓存的原始缩放重新开始，避免缩放值越叠越大。
+        /// </summary>
+        private void PlayKillIconPunch()
+        {
+            if (killIcon == null)
+            {
+                return;
+            }
+
+            var tuning = ContentLoader.Current.ui;
+            KillKillIconPunchTween();
+
+            var rect = killIcon.rectTransform;
+            rect.localScale = _killIconBaseScale;
+            var peak = _killIconBaseScale * tuning.hudKillIconPunchScale;
+
+            var sequence = DOTween.Sequence();
+            sequence.Append(rect.DOScale(peak, tuning.hudKillIconPunchUpDuration).SetEase(Ease.OutQuad));
+            sequence.Append(rect.DOScale(_killIconBaseScale, tuning.hudKillIconPunchDownDuration).SetEase(Ease.OutQuad));
+            sequence.SetUpdate(true)
+                .OnComplete(() =>
+                {
+                    _killIconPunchTween = null;
+                    rect.localScale = _killIconBaseScale;
+                });
+            _killIconPunchTween = sequence;
+        }
+
+        private void ApplyKillIconBaseScale()
+        {
+            if (killIcon != null)
+            {
+                killIcon.rectTransform.localScale = _killIconBaseScale;
+            }
+        }
+
+        private void KillKillIconPunchTween()
+        {
+            if (_killIconPunchTween != null && _killIconPunchTween.IsActive())
+            {
+                _killIconPunchTween.Kill(false);
+            }
+
+            _killIconPunchTween = null;
         }
 
         private void SetHealth(int current, int max)
