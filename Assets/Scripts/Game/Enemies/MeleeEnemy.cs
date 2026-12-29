@@ -44,8 +44,12 @@ namespace ZeroWalker.Enemies
             if (IsReviving || _brain == null || !TryGetSenses(out var senses))
                 return;
 
-            var intent = _brain.Tick(Time.fixedDeltaTime, senses);
+            // 减速同时放慢决策节奏（前摇/扑击/硬直计时）与实际位移（含相互推开的分离速度）
+            var speedScale = ActionSpeedMultiplier;
+            var intent = _brain.Tick(Time.fixedDeltaTime * speedScale, senses);
             AddSeparation(ref intent);
+            intent.MoveX *= speedScale;
+            intent.MoveY *= speedScale;
             ApplyIntent(intent);
 
             if (_brain.State != _lastState)

@@ -29,6 +29,30 @@ namespace ZeroWalker.Core.Model
         /// <summary>敌方子弹的缩放倍数。</summary>
         public float enemyScale = 1.5f;
 
+        /// <summary>1 技能激光飞行速度（米/秒）。</summary>
+        public float laserSpeed = 40f;
+
+        /// <summary>1 技能激光存活时间（秒），到时结束飞行并回池。</summary>
+        public float laserLifeTime = 1.5f;
+
+        /// <summary>1 技能激光对每个穿过敌人的伤害。</summary>
+        public int laserDamage = 1;
+
+        /// <summary>激光命中后的行动速度倍率（0~1，越小越慢）。</summary>
+        public float laserSlowFactor = 0.35f;
+
+        /// <summary>激光减速持续时间（秒）。</summary>
+        public float laserSlowDuration = 3f;
+
+        /// <summary>激光颜色。</summary>
+        public RgbaColor laserColor = new RgbaColor(0.45f, 1f, 0.95f, 1f);
+
+        /// <summary>激光沿飞行方向的长度缩放倍数。</summary>
+        public float laserScaleX = 4f;
+
+        /// <summary>激光垂直于飞行方向的粗细缩放倍数。</summary>
+        public float laserScaleY = 1f;
+
         public void Validate(List<string> problems)
         {
             if (speed <= 0f)
@@ -54,6 +78,41 @@ namespace ZeroWalker.Core.Model
             if (enemyScale <= 0f)
             {
                 problems.Add("bullet.enemyScale 必须大于 0");
+            }
+
+            if (laserSpeed <= 0f)
+            {
+                problems.Add("bullet.laserSpeed 必须大于 0");
+            }
+
+            if (laserLifeTime <= 0f)
+            {
+                problems.Add("bullet.laserLifeTime 必须大于 0");
+            }
+
+            if (laserDamage <= 0)
+            {
+                problems.Add("bullet.laserDamage 必须大于 0");
+            }
+
+            if (laserSlowFactor < 0.05f || laserSlowFactor > 1f)
+            {
+                problems.Add("bullet.laserSlowFactor 必须在 0.05~1 之间");
+            }
+
+            if (laserSlowDuration <= 0f)
+            {
+                problems.Add("bullet.laserSlowDuration 必须大于 0");
+            }
+
+            if (laserScaleX <= 0f)
+            {
+                problems.Add("bullet.laserScaleX 必须大于 0");
+            }
+
+            if (laserScaleY <= 0f)
+            {
+                problems.Add("bullet.laserScaleY 必须大于 0");
             }
         }
     }

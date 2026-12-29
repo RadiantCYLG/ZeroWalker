@@ -36,6 +36,8 @@ namespace ZeroWalker.Enemies
         private bool _returnToIdle;
         private string _currentAnimation;
         private bool _currentLoop;
+        private float _currentBaseTimeScale = 1f;
+        private bool _currentAffectedBySlow;
 
         private void Awake()
         {
@@ -82,6 +84,7 @@ namespace ZeroWalker.Enemies
             {
                 _enemy.StateChanged += HandleStateChanged;
                 _enemy.Reused += HandleReused;
+                _enemy.SlowChanged += HandleSlowChanged;
             }
 
             if (_health != null)
@@ -97,6 +100,7 @@ namespace ZeroWalker.Enemies
             {
                 _enemy.StateChanged -= HandleStateChanged;
                 _enemy.Reused -= HandleReused;
+                _enemy.SlowChanged -= HandleSlowChanged;
             }
 
             if (_health != null)
@@ -159,6 +163,8 @@ namespace ZeroWalker.Enemies
             _returnToIdle = false;
             _currentAnimation = null;
             _currentLoop = false;
+            _currentBaseTimeScale = 1f;
+            _currentAffectedBySlow = false;
 
             if (skeletonAnimation != null)
             {
@@ -200,7 +206,7 @@ namespace ZeroWalker.Enemies
 
                 case RangedEnemyState.Aim:
                     // 开火动作自带抬枪前摇，从瞄准开始播；按进入 Aim 时玩家所在方位选上/平/下三套之一
-                    Play(SelectShootAnimation(), false, 1f);
+                    Play(SelectShootAnimation(), false, 1f, true);
                     break;
 
                 case RangedEnemyState.Fire:
@@ -293,13 +299,29 @@ namespace ZeroWalker.Enemies
             _deathTimer = duration + _deathDelay;
         }
 
-        private void Play(string animationName, bool loop, float timeScale)
+        /// <summary>减速开始/刷新/到期时只改当前动画播放速度，不重置动作进度。</summary>
+        private void HandleSlowChanged()
+        {
+            if (_dead || (_enemy != null && _enemy.IsReviving))
+                return;
+
+            ApplyCurrentTimeScale();
+        }
+
+        private void Play(string animationName, bool loop, float timeScale, bool affectedBySlow = false)
         {
             if (string.IsNullOrEmpty(animationName) || skeletonAnimation == null)
                 return;
 
+            _currentBaseTimeScale = timeScale;
+            _currentAffectedBySlow = affectedBySlow;
+
             if (_currentAnimation == animationName && _currentLoop == loop)
+            {
+                // 同一动画只更新速度（减速变化时也能即时生效），不从头重播
+                ApplyCurrentTimeScale();
                 return;
+            }
 
             var state = skeletonAnimation.AnimationState;
             if (state == null)
@@ -310,9 +332,33 @@ namespace ZeroWalker.Enemies
                 return;
 
             entry.MixDuration = _defaultMix;
-            entry.TimeScale = timeScale;
             _currentAnimation = animationName;
             _currentLoop = loop;
+            ApplyCurrentTimeScale(entry);
+        }
+
+        /// <summary>按当前基础倍率叠加敌人减速倍率；Revive / 死亡 / Idle 不受减速影响。</summary>
+        private void ApplyCurrentTimeScale(TrackEntry entry = null)
+        {
+            if (skeletonAnimation == null)
+                return;
+
+            if (entry == null)
+            {
+                var state = skeletonAnimation.AnimationState;
+                if (state == null)
+                    return;
+
+                entry = state.GetCurrent(0);
+            }
+
+            if (entry == null)
+                return;
+
+            var slow = _currentAffectedBySlow && _enemy != null && !_dead && !_enemy.IsReviving
+                ? _enemy.ActionSpeedMultiplier
+                : 1f;
+            entry.TimeScale = _currentBaseTimeScale * slow;
         }
 
         private void RestoreColor()

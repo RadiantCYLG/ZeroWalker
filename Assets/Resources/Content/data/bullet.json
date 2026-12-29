@@ -6,5 +6,13 @@
   "specialColor": { "r": 0.35, "g": 0.95, "b": 1, "a": 1 },
   "specialScale": 1.2,
   "enemyColor": { "r": 1, "g": 0.16, "b": 0.16, "a": 1 },
-  "enemyScale": 1.5
+  "enemyScale": 1.5,
+  "laserSpeed": 40,
+  "laserLifeTime": 1.5,
+  "laserDamage": 1,
+  "laserSlowFactor": 0.35,
+  "laserSlowDuration": 3,
+  "laserColor": { "r": 0.45, "g": 1, "b": 0.95, "a": 1 },
+  "laserScaleX": 4,
+  "laserScaleY": 1
 }

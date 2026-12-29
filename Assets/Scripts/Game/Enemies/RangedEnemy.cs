@@ -68,7 +68,8 @@ namespace ZeroWalker.Enemies
                 return;
 
             var previous = _brain.State;
-            var intent = _brain.Tick(Time.fixedDeltaTime, senses);
+            // 减速放慢瞄准与开火冷却节奏（远程敌人不移动，子弹飞行速度不变）
+            var intent = _brain.Tick(Time.fixedDeltaTime * ActionSpeedMultiplier, senses);
             ApplyIntent(intent);
 
             if (_brain.State != previous)

@@ -111,6 +111,9 @@ namespace ZeroWalker.Player
         /// <summary>本次运行累计射出的子弹数（便于调试、UI 或音效统计）。</summary>
         public int ShotCount { get; private set; }
 
+        /// <summary>本次运行累计射出的 1 技能激光数（只读，便于调试与验收）。</summary>
+        public int LaserShotCount { get; private set; }
+
         /// <summary>玩家子弹池中当前可复用的失活子弹数量（只读，便于调试观察）。</summary>
         public int PooledBullets => _bulletPool != null ? _bulletPool.AvailableCount : 0;
 
@@ -410,6 +413,29 @@ namespace ZeroWalker.Player
         public void FireSpecial()
         {
             Fire(true);
+        }
+
+        /// <summary>
+        /// 释放 1 技能激光：沿准星方向（未瞄准时沿面朝方向）在枪口生成一束贯穿激光。
+        /// 激光同样从玩家子弹对象池取用，命中路径上的敌人逐个结算伤害与减速后继续飞行。
+        /// </summary>
+        public void FireLaser()
+        {
+            if (bulletPrefab == null || muzzle == null || _bulletPool == null) return;
+
+            // 先把身体转向准星一侧，再取方向与枪口位置，保证激光起点和朝向一致。
+            if (Inputs != null && Inputs.AimActive)
+                FaceAim();
+
+            var aim = AimDirection;
+            var direction = new Vector3(aim.x, aim.y, 0f);
+            var laser = _bulletPool.Rent(bulletPrefab, muzzle.WorldPosition, Quaternion.identity);
+            if (laser == null) return;
+
+            laser.LaunchLaser(direction);
+            ShotCount++;
+            LaserShotCount++;
+            Fired?.Invoke(Facing, laser.ShotColor);
         }
 
         private void Fire(bool special)

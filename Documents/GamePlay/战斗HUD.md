@@ -97,7 +97,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 ### 技能冷却遮罩
 
 - 1 技能（Q）和 2 技能（F）的冷却在 `PlayerController` 里分别由 `CooldownTimer` 计时，状态机在 `PlayerIdleState` / `PlayerMoveState` 里先用 `CanUseSkill1` / `CanUseSkill2` 判断是否可释放；冷却中按键不会进入技能状态，因此也不会触发遮罩；
-- 成功释放后 `BeginSkill1` / `BeginSkill2` 才通知 `PlayerStatusMgr` 广播 `Skill1Started` / `Skill2Started`，所以「遮罩开始回落」与「技能真正释放、进入冷却」是同一个事实；
+- 成功释放后 `BeginSkill1` / `BeginSkill2` 才通知 `PlayerStatusMgr` 广播 `Skill1Started` / `Skill2Started`，所以「遮罩开始回落」与「技能真正释放、进入冷却」是同一个事实；Q 的贯穿激光在同一帧经 `PlayerController.FireLaser` 发出，不改变 HUD 遮罩与冷却逻辑；
 - `GameHudPanel` 收到事件后把对应遮罩 `fillAmount` 立刻设为 1，用 DoTween 核心库 `DOTween.To` 在冷却时长内把 `1→0` 线性补间（`Ease.Linear`）；填充值就是剩余冷却比例；
 - 面板重新显示（`ShowMe`）时按 `1 - Skill1Recovery01` / `1 - Skill2Recovery01` 和剩余冷却时长续接；
 - 图标与遮罩的颜色、位置、大小，以及按键提示文字都保存在预制体里；运行时不改图标颜色，只改两个遮罩的 `fillAmount`。重跑生成菜单会清空遮罩绑定，需要重新把 `Skill01_Mask` / `Skill02_Mask` 的 Image 拖回 `GameHudPanel`。

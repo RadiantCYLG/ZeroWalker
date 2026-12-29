@@ -118,7 +118,7 @@ $schema = @{
     'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize', 'panelFadeDuration', 'hudHealthSegments', 'hudHealthSegmentWidth', 'hudHealthSegmentHeight', 'hudHealthSegmentGap', 'hudStaminaBarWidth', 'hudStaminaBarHeight', 'hudKillHoldDuration', 'hudKillIconPunchScale', 'hudKillIconPunchUpDuration', 'hudKillIconPunchDownDuration')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
-    'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale')
+    'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale', 'laserSpeed', 'laserLifeTime', 'laserDamage', 'laserSlowFactor', 'laserSlowDuration', 'laserColor', 'laserScaleX', 'laserScaleY')
     'target.json'    = @('maxHealth', 'hitFlashDuration', 'hitColor', 'respawn', 'respawnDelay', 'deathScale')
     'camera.json'    = @('offset', 'smoothTime', 'lockY')
     'effects.json'   = @('muzzleFlash', 'muzzleGlowFlash', 'hitFlash', 'hitGlowFlash', 'hitEffectTint', 'hitEffectDestroyDelay', 'bulletFx', 'playerShadow')
@@ -397,6 +397,14 @@ if ($content.ContainsKey('bullet.json')) {
     Check-Color 'bullet.normalColor' $b.normalColor
     Check-Color 'bullet.specialColor' $b.specialColor
     Check-Color 'bullet.enemyColor' $b.enemyColor
+    Check-Range 'bullet.laserSpeed' $b.laserSpeed 0.1 100
+    Check-Range 'bullet.laserLifeTime' $b.laserLifeTime 0.1 20
+    Check-Range 'bullet.laserDamage' $b.laserDamage 1 100
+    Check-Range 'bullet.laserSlowFactor' $b.laserSlowFactor 0.05 1
+    Check-Range 'bullet.laserSlowDuration' $b.laserSlowDuration 0.1 30
+    Check-Color 'bullet.laserColor' $b.laserColor
+    Check-Range 'bullet.laserScaleX' $b.laserScaleX 0.5 20
+    Check-Range 'bullet.laserScaleY' $b.laserScaleY 0.1 10
 }
 
 if ($content.ContainsKey('target.json')) {

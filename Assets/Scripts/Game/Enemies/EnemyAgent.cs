@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Spine.Unity;
 using UnityEngine;
+using ZeroWalker.Combat;
 using ZeroWalker.Core.Ai;
 using ZeroWalker.Player;
 
@@ -13,7 +14,7 @@ namespace ZeroWalker.Enemies
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     [RequireComponent(typeof(EnemyHealth))]
-    public abstract class EnemyAgent : MonoBehaviour
+    public abstract class EnemyAgent : MonoBehaviour, ISlowable
     {
         [Tooltip("用于左右翻面的视觉节点；留空则翻自身")]
         [SerializeField] private Transform visual;
@@ -26,6 +27,8 @@ namespace ZeroWalker.Enemies
         private Vector3 _initialVisualScale;
         private float _reviveDuration;
         private float _reviveRemaining;
+        private float _slowRemaining;
+        private float _slowMultiplier = 1f;
 
         protected Rigidbody2D Body => _body;
         protected EnemyHealth Health => _health;
@@ -36,6 +39,18 @@ namespace ZeroWalker.Enemies
 
         /// <summary>刚刷新出来或从对象池复用时还在播复活动画，期间不跑 AI、不移动。</summary>
         public bool IsReviving { get; private set; }
+
+        /// <summary>是否处于减速状态（受到激光等命中后）。</summary>
+        public bool IsSlowed => _slowRemaining > 0f;
+
+        /// <summary>
+        /// 当前行动速度倍率（1 = 正常，越小越慢）。
+        /// 同时作用于移动速度与 AI 攻击节奏（前摇、瞄准、开火冷却等），动画表现由视图读取它做同步。
+        /// </summary>
+        public float ActionSpeedMultiplier => _slowRemaining > 0f ? _slowMultiplier : 1f;
+
+        /// <summary>减速开始/刷新/到期时触发；视图订阅后同步调整当前动画播放速度。</summary>
+        public event Action SlowChanged;
 
         /// <summary>子类从内容表取出自己的复活动画名。</summary>
         protected abstract string ReviveAnimationName { get; }
@@ -96,6 +111,9 @@ namespace ZeroWalker.Enemies
             if (visual != null)
                 visual.localScale = _initialVisualScale;
 
+            _slowRemaining = 0f;
+            _slowMultiplier = 1f;
+
             _reviveRemaining = _reviveDuration;
             IsReviving = _reviveRemaining > 0f;
             ResetBehavior();
@@ -111,8 +129,31 @@ namespace ZeroWalker.Enemies
             DeathFinished?.Invoke(this);
         }
 
+        /// <summary>激光等减速效果：按倍率放慢行动，持续时间内重复命中会取更慢倍率并刷新时长。</summary>
+        public void ApplySlow(float speedMultiplier, float duration)
+        {
+            if (duration <= 0f || speedMultiplier >= 1f)
+                return;
+
+            var multiplier = Mathf.Clamp(speedMultiplier, 0.01f, 1f);
+            if (_slowRemaining > 0f)
+            {
+                _slowMultiplier = Mathf.Min(_slowMultiplier, multiplier);
+                _slowRemaining = Mathf.Max(_slowRemaining, duration);
+            }
+            else
+            {
+                _slowMultiplier = multiplier;
+                _slowRemaining = duration;
+            }
+
+            SlowChanged?.Invoke();
+        }
+
         private void Update()
         {
+            TickSlow();
+
             if (!IsReviving)
                 return;
 
@@ -162,9 +203,25 @@ namespace ZeroWalker.Enemies
                 _health.Died -= HandleDied;
         }
 
+        private void TickSlow()
+        {
+            if (_slowRemaining <= 0f)
+                return;
+
+            _slowRemaining -= Time.deltaTime;
+            if (_slowRemaining > 0f)
+                return;
+
+            _slowRemaining = 0f;
+            _slowMultiplier = 1f;
+            SlowChanged?.Invoke();
+        }
+
         private void HandleDied()
         {
             _body.velocity = Vector2.zero;
+            _slowRemaining = 0f;
+            _slowMultiplier = 1f;
             enabled = false;
         }
 

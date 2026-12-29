@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using ZeroWalker.Core.Model;
 using ZeroWalker.Framework.Content;
@@ -10,6 +11,7 @@ namespace ZeroWalker.Combat
     /// 直线飞行的子弹。
     /// 使用 Trigger 触发器 + 连续碰撞检测，命中「这一发该打的标签」或寿命耗尽后结束（玩家子弹打 Enemy、敌人子弹打 Player），其它一律穿过。
     /// 支持三种外观：普通子弹（保持原画颜色）、特殊子弹（OnAttack 事件射出，换用白色弹体并染成高亮色）与敌方子弹（圆形白色弹体染成红色）。
+    /// 另有 1 技能激光模式：把白色弹体沿飞行方向拉长，命中每个敌人只结算一次（伤害 + 减速），但不会停下，寿命耗尽才结束。
     /// 玩家子弹由 <see cref="BulletPool"/> 复用：结束时广播 <see cref="Finished"/> 交给池回收，未订阅者（如敌方子弹）仍直接销毁。
     /// 速度/存活时间/伤害/颜色等数值来自 Content/data/bullet.json。
     /// </summary>
@@ -36,8 +38,12 @@ namespace ZeroWalker.Combat
         private float _speed;
         private float _remainingLife;
         private bool _launched;
+        private bool _isLaser;
         private string _targetTag = GameTags.Enemy;
         private BulletSide _side = BulletSide.Player;
+
+        // 激光每穿过一个目标只结算一次；复用前清空，避免同一目标在多个碰撞体间重复受伤
+        private HashSet<IDamageable> _piercedTargets;
 
         /// <summary>本发子弹实际使用的着色。</summary>
         public Color ShotColor { get; private set; } = Color.white;
@@ -74,19 +80,25 @@ namespace ZeroWalker.Combat
             _baseScale = transform.localScale;
         }
 
+        /// <summary>是否为 1 技能激光（贯穿多个目标，不因命中而结束）。</summary>
+        public bool IsLaser => _isLaser;
+
         /// <summary>
         /// 清空上一发留下的运行状态，供对象池复用前调用。
-        /// 调用后子弹处于未发射状态：速度归零、外观恢复预制体原始贴图/颜色/缩放，等待下一次 Launch。
+        /// 调用后子弹处于未发射状态：速度归零、外观恢复预制体原始贴图/颜色/缩放，等待下一次 Launch 或 LaunchLaser。
         /// </summary>
         public void ResetForReuse()
         {
             _launched = false;
+            _isLaser = false;
             _remainingLife = 0f;
             _direction = Vector2.zero;
             _speed = 0f;
             _side = BulletSide.Player;
             _targetTag = GameTags.Enemy;
             ShotColor = Color.white;
+            if (_piercedTargets != null)
+                _piercedTargets.Clear();
 
             if (_body != null)
             {
@@ -111,6 +123,7 @@ namespace ZeroWalker.Combat
         {
             if (direction.sqrMagnitude < 0.0001f) direction = Vector2.right;
 
+            _isLaser = false;
             _targetTag = side == BulletSide.Player ? GameTags.Enemy : GameTags.Player;
             _side = side;
             _direction = direction.normalized;
@@ -123,6 +136,36 @@ namespace ZeroWalker.Combat
             ApplyVisual(special);
 
             // 绕 Z 轴旋转朝向（2D 中不要用 transform.right，会绕 Y 轴翻转）
+            var angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+            _body.velocity = _direction * _speed;
+
+            Launched?.Invoke(ShotColor);
+        }
+
+        /// <summary>
+        /// 发射 1 技能激光：方向沿用准星方向，外观用拉长的特殊弹体，颜色/速度/寿命/伤害/减速均来自 bullet.json。
+        /// 激光命中目标不调用 Finish，会继续飞行直到寿命耗尽，再由对象池回收。
+        /// </summary>
+        public void LaunchLaser(Vector2 direction)
+        {
+            if (direction.sqrMagnitude < 0.0001f) direction = Vector2.right;
+
+            _isLaser = true;
+            _targetTag = GameTags.Enemy;
+            _side = BulletSide.Player;
+            _direction = direction.normalized;
+            _launched = true;
+            _speed = Tuning.laserSpeed;
+            _remainingLife = Tuning.laserLifeTime;
+            if (_piercedTargets != null)
+                _piercedTargets.Clear();
+
+            ShotColor = Tuning.laserColor.ToColor();
+            ApplyRenderer(specialSprite != null ? specialSprite : _normalSprite,
+                Tuning.laserScaleX, Tuning.laserScaleY);
+
             var angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
@@ -166,24 +209,29 @@ namespace ZeroWalker.Combat
             {
                 ShotColor = Tuning.enemyColor.ToColor();
                 // 敌方子弹固定使用圆形白色弹体；贴图缺失时退回普通子弹外观
-                ApplyRenderer(enemySprite != null ? enemySprite : _normalSprite, Tuning.enemyScale);
+                ApplyRenderer(enemySprite != null ? enemySprite : _normalSprite,
+                    Tuning.enemyScale, Tuning.enemyScale);
                 return;
             }
 
             ShotColor = special ? Tuning.specialColor.ToColor() : Tuning.normalColor.ToColor();
 
             // 特殊子弹换用白色弹体贴图，染色后颜色才干净（橙色贴图直接染蓝会发绿）
+            var scale = special ? Tuning.specialScale : 1f;
             ApplyRenderer(special && specialSprite != null ? specialSprite : _normalSprite,
-                special ? Tuning.specialScale : 1f);
+                scale, scale);
         }
 
-        private void ApplyRenderer(Sprite sprite, float scale)
+        private void ApplyRenderer(Sprite sprite, float scaleX, float scaleY)
         {
             if (_renderer == null) return;
 
             _renderer.sprite = sprite;
             _renderer.color = ShotColor;
-            transform.localScale = new Vector3(_baseScale.x * scale, _baseScale.y * scale, _baseScale.z);
+            transform.localScale = new Vector3(
+                _baseScale.x * scaleX,
+                _baseScale.y * scaleY,
+                _baseScale.z);
         }
 
         private void OnTriggerEnter2D(Collider2D other)
@@ -194,6 +242,12 @@ namespace ZeroWalker.Combat
             // 相机边界（CinemachineConfiner）、地形、同阵营一律穿过。
             if (other.tag != _targetTag) return;
 
+            if (_isLaser)
+            {
+                HandleLaserHit(other);
+                return;
+            }
+
             // 命中特效对所有目标都播，扣血则交给目标自己实现 IDamageable
             SpawnHitEffect(other);
 
@@ -201,6 +255,29 @@ namespace ZeroWalker.Combat
             if (damageable != null) damageable.TakeDamage(Tuning.damage);
 
             Finish();
+        }
+
+        /// <summary>
+        /// 激光贯穿命中：同一目标只结算一次（命中特效 + 减速 + 伤害），不结束飞行。
+        /// 先减速再扣血——若这一发把目标打死，死亡处理会把减速状态清掉，避免复活/回池后残留。
+        /// </summary>
+        private void HandleLaserHit(Collider2D other)
+        {
+            var damageable = other.GetComponentInParent<IDamageable>();
+            if (damageable == null) return;
+
+            if (_piercedTargets == null)
+                _piercedTargets = new HashSet<IDamageable>();
+
+            if (!_piercedTargets.Add(damageable)) return;
+
+            SpawnHitEffect(other);
+
+            var slowable = other.GetComponentInParent<ISlowable>();
+            if (slowable != null)
+                slowable.ApplySlow(Tuning.laserSlowFactor, Tuning.laserSlowDuration);
+
+            damageable.TakeDamage(Tuning.laserDamage);
         }
 
         /// <summary>在命中点生成击中特效（只对可击中的目标生效）。</summary>
