@@ -13,6 +13,8 @@
   "skill2Cooldown": 12,
   "skill2DefenseDuration": 6,
   "skill2DefenseBonus": 30,
+  "skill2ShieldRadius": 1.3,
+  "skill2ShieldCenterY": 0.9,
   "limitAimAngle": false,
   "aimMaxAngle": 20,
   "aimFacingDeadzone": 0.25

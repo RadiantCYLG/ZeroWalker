@@ -1,5 +1,6 @@
 using DG.Tweening;
 using UnityEngine;
+using ZeroWalker.Framework.Content;
 using ZeroWalker.Player;
 
 namespace ZeroWalker.VFX
@@ -13,8 +14,6 @@ namespace ZeroWalker.VFX
     public sealed class PlayerShieldView : MonoBehaviour
     {
         private const int TextureSize = 256;
-        private const float ShieldDiameter = 2.6f;
-        private const float ShieldCenterY = 0.9f;
         private const int ShieldSortingOrder = 7;
         private const float FadeDuration = 0.15f;
 
@@ -191,8 +190,9 @@ namespace ZeroWalker.VFX
 
             var visual = new GameObject("ShieldVisual");
             visual.transform.SetParent(transform, false);
-            visual.transform.localPosition = new Vector3(0f, ShieldCenterY, 0f);
-            visual.transform.localScale = Vector3.one * ShieldDiameter;
+            var playerTuning = ContentLoader.Current.player;
+            visual.transform.localPosition = new Vector3(0f, playerTuning.skill2ShieldCenterY, 0f);
+            visual.transform.localScale = Vector3.one * (playerTuning.skill2ShieldRadius * 2f);
 
             _renderer = visual.AddComponent<SpriteRenderer>();
             _renderer.sprite = _sprite;

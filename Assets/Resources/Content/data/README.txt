@@ -215,6 +215,8 @@ player.json —— 玩家移动、冲刺、技能、防御与瞄准的可调数�
   skill2Cooldown  2 技能冷却时间（秒，默认 12）；冷却期间按 F 不会进入反击防御、不会播 Skill_02，UI 冷却遮罩在此时长内由 1 回落到 0
   skill2DefenseDuration 2 技能护罩持续时间（秒，默认 6；不能大于 skill2Cooldown）
   skill2DefenseBonus 护罩期间的额外防御力（默认 30，与其他防御力相加后参与减伤）
+  skill2ShieldRadius 2 技能护罩的可见半径（米，默认 1.3，范围 0.1–20）；护罩画面与「护罩期间近战敌人的碰撞盒不能进入护罩」共用这个值
+  skill2ShieldCenterY 2 技能护罩圆心相对玩家根节点的高度偏移（米，默认 0.9，范围 -10–10）；护罩画面与近战阻挡判定共用这个值
   limitAimAngle   是否启用瞄准角度限制（true/false，默认 false）。
                   false = 不限制，子弹朝准星指的实际方向飞（可朝正上方/正下方）；
                   true = 按 aimMaxAngle 限制在面向一侧的扇形内

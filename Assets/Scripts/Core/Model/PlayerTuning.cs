@@ -52,6 +52,15 @@ namespace ZeroWalker.Core.Model
         public int skill2DefenseBonus = 30;
 
         /// <summary>
+        /// 2 技能防护罩的可见半径（米）。护罩画面按这个半径绘制，
+        /// 护罩持续期间近战敌人的碰撞盒也不得进入这个圆内。
+        /// </summary>
+        public float skill2ShieldRadius = 1.3f;
+
+        /// <summary>防护罩圆心相对玩家根节点的高度偏移（米）。</summary>
+        public float skill2ShieldCenterY = 0.9f;
+
+        /// <summary>
         /// 是否启用瞄准角度限制。
         /// false（默认）：不限制，子弹直接朝准星指的方向飞（可朝正上方/正下方）；
         /// true：按 aimMaxAngle 把方向收进面向一侧的扇形。
@@ -148,6 +157,16 @@ namespace ZeroWalker.Core.Model
             if (skill2DefenseBonus < 0)
             {
                 problems.Add("player.skill2DefenseBonus 不能为负数");
+            }
+
+            if (skill2ShieldRadius <= 0f || skill2ShieldRadius > 20f)
+            {
+                problems.Add("player.skill2ShieldRadius 必须在 (0, 20] 之间");
+            }
+
+            if (skill2ShieldCenterY < -10f || skill2ShieldCenterY > 10f)
+            {
+                problems.Add("player.skill2ShieldCenterY 必须在 [-10, 10] 之间");
             }
 
             if (aimMaxAngle <= 0f || aimMaxAngle >= 90f)

@@ -112,7 +112,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $dataDir = Join-Path $root 'Assets\Resources\Content\data'
 
 $schema = @{
-    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'maxHealth', 'defense', 'meleeDamage', 'meleeRange', 'skill1Cooldown', 'skill2Cooldown', 'skill2DefenseDuration', 'skill2DefenseBonus', 'limitAimAngle', 'aimMaxAngle', 'aimFacingDeadzone')
+    'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'maxHealth', 'defense', 'meleeDamage', 'meleeRange', 'skill1Cooldown', 'skill2Cooldown', 'skill2DefenseDuration', 'skill2DefenseBonus', 'skill2ShieldRadius', 'skill2ShieldCenterY', 'limitAimAngle', 'aimMaxAngle', 'aimFacingDeadzone')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'skill1', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
     'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
@@ -183,6 +183,8 @@ if ($content.ContainsKey('player.json')) {
     Check-Range 'player.skill2Cooldown' $p.skill2Cooldown 0 600
     Check-Range 'player.skill2DefenseDuration' $p.skill2DefenseDuration 0 600
     Check-Range 'player.skill2DefenseBonus' $p.skill2DefenseBonus 0 10000
+    Check-Range 'player.skill2ShieldRadius' $p.skill2ShieldRadius 0.1 20
+    Check-Range 'player.skill2ShieldCenterY' $p.skill2ShieldCenterY -10 10
     if ([double]$p.skill2DefenseDuration -le [double]$p.skill2Cooldown) {
         Pass 'player 2 技能护罩时长不大于冷却时间'
     }
