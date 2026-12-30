@@ -85,7 +85,7 @@ bullet.json —— 子弹的飞行与外观数值
 作用：控制子弹飞多快、能飞多久、打多少伤害，以及普通/特殊/敌方/激光子弹的颜色与大小。
   speed          飞行速度（米/秒）
   lifeTime       存活时间（秒），到时结束；玩家子弹经 BulletPool 失活回池，敌方子弹销毁
-  damage         命中伤害
+  damage         玩家普通/特殊子弹的默认命中伤害；远程敌人发射时用 enemies.json 的 ranged.damage 覆盖该发伤害
   normalColor    普通子弹颜色（RGBA，各通道 0–1）
   specialColor   特殊子弹（蓄力弹）颜色（RGBA，各通道 0–1）
   specialScale   特殊子弹的缩放倍数（1 = 原大小）
@@ -152,6 +152,7 @@ enemies.json —— 两种敌人的属性数值
   deathDelay             死亡后延迟多久回收进对象池（秒；回收后实例失活保留，再次刷新时重置状态并重播 Revive）
   melee                  近战型敌人：巡逻 → 追击 → 前摇 → 扑击 → 硬直
     maxHealth              血量
+    damage                 每次扑击命中玩家造成的原始伤害（默认 20，范围 1–1000）；结算时按玩家当前防御力以 max(1, 原始伤害 − 防御力) 扣血
     patrolSpeed            巡逻速度（米/秒，只沿水平方向）
     chaseSpeed             追击速度（米/秒，二维平面内沿「自己→玩家」方向移动，斜向总速度不变）
     patrolRange            巡逻范围：以出生点为中心左右各多少米（只沿水平）
@@ -167,6 +168,7 @@ enemies.json —— 两种敌人的属性数值
     separationSpeed        敌人互相推开的最大速度（米/秒），叠加在 AI 意图速度上
   ranged                 远程型敌人：站桩，进入视野后瞄准 → 连发开火 → 冷却
     maxHealth              血量
+    damage                 每发子弹命中玩家造成的原始伤害（默认 40，范围 1–1000）；发射时写入该发子弹，结算时同样按玩家当前防御力以 max(1, 原始伤害 − 防御力) 扣血
     detectRadius           发现玩家的半径（米）
     aimTime                开火前瞄准时间（秒）
     fireCooldown           一次攻击（整轮连发）结束后的冷却时间（秒）

@@ -92,8 +92,10 @@ namespace ZeroWalker.Enemies
             if (direction.sqrMagnitude < 0.0001f)
                 direction = Vector2.right;
 
+            var tuning = ContentLoader.Current.enemies.ranged;
             var bullet = Instantiate(bulletPrefab, origin, Quaternion.identity);
-            bullet.Launch(direction, BulletSide.Enemy, false, ContentLoader.Current.enemies.ranged.bulletSpeed);
+            // 远程伤害只覆盖这一发，不修改共享的 bullet.json 或玩家子弹
+            bullet.Launch(direction, BulletSide.Enemy, false, tuning.bulletSpeed, tuning.damage);
         }
 
         /// <summary>从骨架的枪口骨骼取世界坐标；找不到骨骼时退回根节点位置。</summary>

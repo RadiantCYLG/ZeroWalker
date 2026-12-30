@@ -7,10 +7,10 @@
 
 | 敌人 | 外观 | 行为 | 血量 |
 | --- | --- | --- | --- |
-| 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中 | 3 |
-| 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发），整轮打完再冷却，重复 | 2 |
+| 近战型 `MeleeEnemy` | ClanMelee Spine 动画（`Assets/ArtRes/Enemies/ClanMelee/`），视觉缩放 0.73（约 1.78 米高，比玩家 Blitz 的约 1.92 米稍矮） | 在出生点左右 `patrolRange` 内来回巡逻（水平）；玩家进入 `detectRadius` 后沿平面八方向加速追击；进到 `attackRange` 站住前摇，然后朝玩家方向扑出去；扑中一次造成一次命中（原始伤害 20 点） | 3 |
+| 远程型 `RangedEnemy` | ClanRanged Spine 动画（`Assets/ArtRes/Enemies/ClanRanged/`），视觉缩放 0.56（约 1.77 米高，与近战同一量级） | 原地不动；玩家进入 `detectRadius` 后转身瞄准，并按玩家所在方位起播对应的抬枪动画（上方/其余/下方三选一），前摇结束后按 `shotInterval` 间隔连打 `shotsPerAttack` 发子弹（默认 2 发，每发命中原始伤害 40 点），整轮打完再冷却，重复 | 2 |
 
-两者都能被玩家子弹（含 1 技能激光）打死；被激光命中后还会进入大幅减速（移动与攻击节奏降速，默认 3 秒，细节见 [玩家角色控制.md](玩家角色控制.md) 4.6）。死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；实际扣血按玩家当前防御力以 `max(1, 原始伤害 − 防御力)` 结算；F 2技能的浅蓝色护罩会让防御力从 10 临时变为 40，且护罩持续期间近战与远程敌人的身体碰撞盒会被平滑挤出并阻挡在护罩圆外：按 F 时已在圈内的按 `skill2ShieldPushSpeed` 逐物理帧挤出而不是瞬移，之后追击与相互分离的位移沿边滑动；远程敌人被挤出后停在新位置；敌方子弹不受影响），见 [玩家角色控制.md](玩家角色控制.md) 与 [战斗HUD.md](战斗HUD.md)。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。敌人受到玩家伤害掉血后，头顶会显示迷你血条（玩家子弹与近战均可触发；当前敌人只会受到来自玩家的伤害），血量归零即隐藏；面板通过 `EnemyHealth.ActiveEnemies` 轮询活跃敌人，详见 [战斗HUD.md](战斗HUD.md) 第 6 节。敌人死亡同时会经 `EnemyHealth.AnyDied` 通知 `KillCounterMgr`，累加当前地图场景的击杀数并驱动左下角击杀图标/计数，详见 [战斗HUD.md](战斗HUD.md)。
+两者都能被玩家子弹（含 1 技能激光）打死；被激光命中后还会进入大幅减速（移动与攻击节奏降速，默认 3 秒，细节见 [玩家角色控制.md](玩家角色控制.md) 4.6）。死后先闪一下再消失（近战与远程都会先播完死亡动画，随后实例回收到对象池并失活，不销毁）。敌人打中玩家会先播命中特效，再通过 `IDamageable` 扣玩家血量（初始 300，左下角 HUD 同步；原始伤害来自 `enemies.json`：近战每次扑击 `melee.damage = 20`、远程每发子弹 `ranged.damage = 40`，实际扣血按玩家当前防御力以 `max(1, 原始伤害 − 防御力)` 结算；F 2技能的浅蓝色护罩会让防御力从 10 临时变为 40，且护罩持续期间近战与远程敌人的身体碰撞盒会被平滑挤出并阻挡在护罩圆外：按 F 时已在圈内的按 `skill2ShieldPushSpeed` 逐物理帧挤出而不是瞬移，之后追击与相互分离的位移沿边滑动；远程敌人被挤出后停在新位置；敌方子弹不受影响），见 [玩家角色控制.md](玩家角色控制.md) 与 [战斗HUD.md](战斗HUD.md)。两种敌人刚刷新时都会先播一次 `Revive`，播完之前不会移动、瞄准或开火。敌人受到玩家伤害掉血后，头顶会显示迷你血条（玩家子弹与近战均可触发；当前敌人只会受到来自玩家的伤害），血量归零即隐藏；面板通过 `EnemyHealth.ActiveEnemies` 轮询活跃敌人，详见 [战斗HUD.md](战斗HUD.md) 第 6 节。敌人死亡同时会经 `EnemyHealth.AnyDied` 通知 `KillCounterMgr`，累加当前地图场景的击杀数并驱动左下角击杀图标/计数，详见 [战斗HUD.md](战斗HUD.md)。
 
 生成方式：两种敌人是 **`Assets/Resources/Prefabs/Enemies/`** 下的预制体（`MeleeEnemy.prefab`、`RangedEnemy.prefab`），路径登记在 `assets.json` 的 `meleeEnemy.prefab` / `rangedEnemy.prefab`；运行时由 `EnemyWaveDirector` 走 `ContentLoader.LoadPrefab`（即 `Resources.Load`）动态加载并经 `EnemyPool` 对象池复用，**场景里不再预摆敌人**。预制体由 Unity 菜单 **`ZeroWalker/生成敌人`**（`Assets/Editor/EnemySetup.cs`）重建：近战使用 ClanMelee 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanMelee/ClanMelee_SkeletonData.asset`），远程使用 ClanRanged 的 Spine 骨架（SkeletonData 固定在 `Assets/ArtRes/Enemies/ClanRanged/ClanRanged_SkeletonData.asset`）；菜单同时清掉 `Enemies` 下旧的手摆实例、确保 `Enemies` 挂了 `EnemyWaveDirector`，并给玩家打上 `Player` 标签（敌人子弹靠这个标签命中玩家）。
 
@@ -139,6 +139,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `hitColor` | `(1, 0.55, 0.55)` | 受击时精灵被染成的颜色（要够亮才看得出闪） |
 | `hitFlashDuration` | 0.1 | 受击闪色持续秒数 |
 | `melee.maxHealth` | 3 | 挨几发玩家子弹死 |
+| `melee.damage` | 20 | 每次扑击命中玩家的原始伤害（结算时按玩家当前防御力减免） |
 | `melee.patrolSpeed` | 1.2 | 巡逻速度 |
 | `melee.chaseSpeed` | 3.4 | 追击速度 |
 | `melee.patrolRange` | 3.0 | 巡逻半径（以出生点为中点） |
@@ -153,6 +154,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | `melee.separationRadius` | 1.2 | 与其他敌人保持的最小中心距离（米） |
 | `melee.separationSpeed` | 4.0 | 敌人互相推开的最大速度（米/秒） |
 | `ranged.maxHealth` | 2 | 挨几发死 |
+| `ranged.damage` | 40 | 每发子弹命中玩家的原始伤害（发射时写入该发，结算时按玩家当前防御力减免） |
 | `ranged.detectRadius` | 8.0 | 开火视野 |
 | `ranged.aimTime` | 0.35 | 瞄准前摇 |
 | `ranged.fireCooldown` | 1.2 | 整轮连发打完后的冷却 |
@@ -186,7 +188,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 
 - **阵营**：`BulletSide.Player` 的子弹只对 `Enemy` 标签生效；`BulletSide.Enemy` 的只对 `Player` 标签生效。两边共用同一个子弹预制体（`Assets/Prefabs/Bullet.prefab`），阵营只改「打哪个标签」和目标速度。
 - **对象池只作用于玩家子弹**：`PlayerController` 通过 `BulletPool` 复用玩家子弹，命中或寿命耗尽经 `Bullet.Finished` 回池失活；`RangedEnemy` 仍直接 `Instantiate` 并在 `Bullet.Finished` 无订阅者时照旧 `Destroy`，所以敌方子弹不进池。`BulletPool` 放在场景根节点 `BulletPool` 下，复用前由 `Bullet.ResetForReuse()` 清状态。
-- **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）、`EnemyHealth`（敌人）和 `PlayerController`（玩家）都实现这个接口，所以子弹不需要知道打的是谁；子弹阵营只决定打哪个标签。玩家收到伤害后由 `PlayerStatusMgr.ApplyDamage` 按 `max(1, 原始伤害 − 当前防御力)` 扣血；敌方子弹目前伤害 1 点，基础防御 10 与 F 护罩期间防御 40 都会夹到 1 点，因此护罩对当前子弹不减伤，只对更高伤害的结算有意义。1 技能激光是 `BulletSide.Player` 的特殊发射模式：命中目标时若实现 `ISlowable`（`EnemyAgent`）则先 `ApplySlow` 再扣 `bullet.json` 的 `laserDamage`，同一目标每次飞行只结算一次并继续穿透；靶子不实现 `ISlowable`，只受伤害。
+- **伤害结算**：子弹命中后先播命中特效，再 `GetComponentInParent<IDamageable>()?.TakeDamage(damage)`。`ShootableTarget`（靶子）、`EnemyHealth`（敌人）和 `PlayerController`（玩家）都实现这个接口，所以子弹不需要知道打的是谁；子弹阵营只决定打哪个标签。玩家收到伤害后由 `PlayerStatusMgr.ApplyDamage` 按 `max(1, 原始伤害 − 当前防御力)` 扣血。敌方原始伤害在 `enemies.json` 独立配置：近战 `melee.damage = 20`，在 `MeleeEnemy.HitPlayer` 命中时直接调用 `Player.TakeDamage(20)`（命中特效为空也结算）；远程 `ranged.damage = 40`，`RangedEnemy` 发射每发子弹时通过 `Bullet.Launch(..., damageOverride: tuning.damage)` 写入该发，`Bullet` 用本发 `_damage` 结算并在回池时清零，不改共享的 `bullet.json`（玩家普通/特殊子弹仍为 `damage = 1`，激光仍为 `laserDamage = 1`）。基础防御 10 时，近战扑击实扣 10、远程子弹实扣 30；F 护罩期间防御 40 时两者都夹到最低 1 点，护罩的减伤现在实际生效。1 技能激光是 `BulletSide.Player` 的特殊发射模式：命中目标时若实现 `ISlowable`（`EnemyAgent`）则先 `ApplySlow` 再扣 `bullet.json` 的 `laserDamage`，同一目标每次飞行只结算一次并继续穿透；靶子不实现 `ISlowable`，只受伤害。
 - **标签名**：`GameTags.Enemy` / `GameTags.Player`，不散在代码里。
 - **死亡**：`EnemyHealth` 扣到 0 → 关掉所有子碰撞体（不再挡子弹/被打）→ 广播 `Died` → 广播 `AnyDied`（供 `KillCounterMgr` 累加玩家击杀数）；`EnemyAgent` 收到后停住并关掉自己（不再跑 AI）；`MeleeEnemyView` / `RangedEnemyView` 收到后播 `Death`，按动画时长加 `deathDelay` 计时，到点调用 `EnemyAgent.NotifyDeathFinished()` 通知对象池回收（失活放回队列，不销毁）；复用前由 `EnemyAgent.ResetForReuse()` 重置状态。三者职责分开，互不知道对方做什么。
 - **受击闪色为什么不用 `SpriteFlash`**：那个组件是「一次性特效」，`Awake` 里就调用 `Hide()` 把渲染器关掉（枪口火光、命中火花本来就该从不可见开始）。挂到敌人身上，敌人一进 Play 就整块看不见。敌人的闪色是「闪一下再恢复」，所以两个敌人视图各自记一个计时器，直接改骨架颜色（`Skeleton.SetColor`），到点换回原色。
@@ -220,7 +222,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 - **直线追**：沿平面直线朝玩家走（八方向，不寻路），没有绕障、不会跳平台；活动范围只有纵向带子，玩家被夹在里面，敌人没有单独的区域约束。
 - **外观尺寸**：近战视觉缩放 `0.73`（约 1.78 米高，略矮于玩家 1.92 米），远程视觉缩放 `0.56`（约 1.77 米高，与近战同一量级）；Scene 视图里能直接看到近战/远程的发现/追丢/攻击范围圈与指向玩家的检测射线（黄色发现、淡黄追丢、红色攻击距离、淡红命中半径；射线红色表示当前在发现半径内，灰色表示范围外）。
 - **一套参数**：每种敌人只有一份数值，不能在同一关放「弱一点/强一点」的同种敌人。
-- **玩家不会死**：玩家有血量与受击扣血（HUD 同步，按 `max(1, 原始伤害 − 防御力)` 减伤；F 2技能的护罩把防御力 +30，并在护罩期间把近战/远程敌人的身体碰撞盒逐帧平滑挤出并阻挡在护罩圆外——与护罩相交的敌人不会瞬移，远程敌人被挤出后停在新位置，敌方子弹不受影响，护罩结束即放行；不免疫伤害、不控制、不反击），但没有受击硬直、无敌帧、死亡与重开；近战扑击没有击退。
+- **玩家不会死**：玩家有血量与受击扣血（HUD 同步，按 `max(1, 原始伤害 − 防御力)` 减伤，近战扑击原始伤害 20 点、远程每发子弹原始伤害 40 点，由 `enemies.json` 的 `melee.damage` / `ranged.damage` 配置，基础防御 10 时分别实扣 10 / 30，护罩期间防御 40 时均实扣 1；F 2技能的护罩把防御力 +30，并在护罩期间把近战/远程敌人的身体碰撞盒逐帧平滑挤出并阻挡在护罩圆外——与护罩相交的敌人不会瞬移，远程敌人被挤出后停在新位置，敌方子弹不受影响，护罩结束即放行；不免疫伤害、不控制、不反击），但没有受击硬直、无敌帧、死亡与重开；近战扑击没有击退。
 - **敌人只有两种死法**：玩家子弹（`BulletSide.Player` 的普通/特殊/贯穿激光，打 `Enemy` 标签）和玩家近战（`PlayerController.MeleeStrike` 的身前盒子）。两者都走 `IDamageable`，扣的是 `EnemyHealth` 同一份血。
 - **减速不改变敌方子弹**：激光减速只作用于敌人自身的 AI、移动和攻击动画；已射出的敌方子弹仍按原速度飞行，减速也不会叠加多层倍率（重复命中取更小倍率与更长计时，到期统一恢复）。
 - **动画有限**：近战已接 ClanMelee 的 Spine 动画（Run 放慢当移动、Attack_1 当前摇/扑击、Death 当死亡），但前摇→扑击→硬直共用同一段 Attack_1，没有单独的扑击动作；远程已接 ClanRanged 的 Spine 动画（Idle / Attack_Shoot_1~3 / Death），进入瞄准时按玩家方位在 Attack_Shoot_1/2/3 中三选一，它们同时承担抬枪前摇与开火后坐，没有单独的受击动作；朝向翻转仍靠 `visual.localScale.x` 镜像，ClanRanged 默认朝左由 `initialFlipX = true` 校正。

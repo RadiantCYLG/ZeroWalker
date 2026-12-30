@@ -33,6 +33,9 @@ namespace ZeroWalker.Core.Model
         /// <summary>血量（子弹伤害固定 1 点）。</summary>
         public int maxHealth = 3;
 
+        /// <summary>每次扑击命中玩家造成的原始伤害（结算时再由玩家防御力减免）。</summary>
+        public int damage = 20;
+
         /// <summary>巡逻速度（世界单位/秒）。</summary>
         public float patrolSpeed = 1.2f;
 
@@ -75,6 +78,7 @@ namespace ZeroWalker.Core.Model
         public void Validate(List<string> problems)
         {
             if (maxHealth <= 0) problems.Add("enemies.melee.maxHealth 必须大于 0");
+            if (damage <= 0) problems.Add("enemies.melee.damage 必须大于 0");
             if (patrolSpeed <= 0f) problems.Add("enemies.melee.patrolSpeed 必须大于 0");
             if (chaseSpeed <= 0f) problems.Add("enemies.melee.chaseSpeed 必须大于 0");
             if (patrolRange <= 0f) problems.Add("enemies.melee.patrolRange 必须大于 0");
@@ -95,6 +99,9 @@ namespace ZeroWalker.Core.Model
     public sealed class RangedEnemyTuning
     {
         public int maxHealth = 2;
+
+        /// <summary>每发子弹命中玩家造成的原始伤害（结算时再由玩家防御力减免）。</summary>
+        public int damage = 40;
 
         /// <summary>发现玩家的半径。</summary>
         public float detectRadius = 8f;
@@ -117,6 +124,7 @@ namespace ZeroWalker.Core.Model
         public void Validate(List<string> problems)
         {
             if (maxHealth <= 0) problems.Add("enemies.ranged.maxHealth 必须大于 0");
+            if (damage <= 0) problems.Add("enemies.ranged.damage 必须大于 0");
             if (detectRadius <= 0f) problems.Add("enemies.ranged.detectRadius 必须大于 0");
             if (aimTime < 0f) problems.Add("enemies.ranged.aimTime 不能为负数");
             if (fireCooldown < 0f) problems.Add("enemies.ranged.fireCooldown 不能为负数");

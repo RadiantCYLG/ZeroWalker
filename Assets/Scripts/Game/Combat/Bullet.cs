@@ -39,6 +39,7 @@ namespace ZeroWalker.Combat
         private Vector3 _baseScale;
         private Vector2 _direction;
         private float _speed;
+        private int _damage;
         private float _remainingLife;
         private bool _launched;
         private bool _isLaser;
@@ -97,6 +98,7 @@ namespace ZeroWalker.Combat
             _remainingLife = 0f;
             _direction = Vector2.zero;
             _speed = 0f;
+            _damage = 0;
             _side = BulletSide.Player;
             _targetTag = GameTags.Enemy;
             ShotColor = Color.white;
@@ -121,8 +123,9 @@ namespace ZeroWalker.Combat
         /// <summary>
         /// 发射子弹。special 为 true 时使用特殊颜色/弹体；
         /// side 决定这一发能打谁（玩家子弹打 Enemy 标签，敌人子弹打 Player 标签）。
+        /// damageOverride 大于 0 时只覆盖这一发的命中伤害（远程敌人传入自身 damage），否则使用 bullet.json 的默认伤害。
         /// </summary>
-        public void Launch(Vector2 direction, BulletSide side = BulletSide.Player, bool special = false, float speedOverride = -1f)
+        public void Launch(Vector2 direction, BulletSide side = BulletSide.Player, bool special = false, float speedOverride = -1f, int damageOverride = -1)
         {
             if (direction.sqrMagnitude < 0.0001f) direction = Vector2.right;
 
@@ -134,6 +137,7 @@ namespace ZeroWalker.Combat
 
             // 单发覆盖只影响这一发，不回写共享的内容表
             _speed = speedOverride > 0f ? speedOverride : Tuning.speed;
+            _damage = damageOverride > 0 ? damageOverride : Tuning.damage;
             _remainingLife = Tuning.lifeTime;
 
             ApplyVisual(special);
@@ -266,7 +270,7 @@ namespace ZeroWalker.Combat
             SpawnHitEffect(other);
 
             var damageable = other.GetComponentInParent<IDamageable>();
-            if (damageable != null) damageable.TakeDamage(Tuning.damage);
+            if (damageable != null) damageable.TakeDamage(_damage);
 
             Finish();
         }

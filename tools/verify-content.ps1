@@ -348,10 +348,11 @@ if ($content.ContainsKey('enemies.json')) {
     Check-Range 'enemies.hitFlashDuration' $e.hitFlashDuration 0 5
     Check-Color 'enemies.hitColor' $e.hitColor
 
-    $meleeFields = @('maxHealth', 'patrolSpeed', 'chaseSpeed', 'patrolRange', 'detectRadius', 'loseRadius', 'attackRange', 'hitRadius', 'windupTime', 'lungeSpeed', 'lungeTime', 'cooldown', 'separationRadius', 'separationSpeed')
+    $meleeFields = @('maxHealth', 'damage', 'patrolSpeed', 'chaseSpeed', 'patrolRange', 'detectRadius', 'loseRadius', 'attackRange', 'hitRadius', 'windupTime', 'lungeSpeed', 'lungeTime', 'cooldown', 'separationRadius', 'separationSpeed')
     Check-FieldSet 'enemies.melee' $e.melee $meleeFields
     $m = $e.melee
     Check-Range 'enemies.melee.maxHealth' $m.maxHealth 1 1000
+    Check-Range 'enemies.melee.damage' $m.damage 1 1000
     Check-Range 'enemies.melee.patrolSpeed' $m.patrolSpeed 0.1 50
     Check-Range 'enemies.melee.chaseSpeed' $m.chaseSpeed 0.1 50
     Check-Range 'enemies.melee.patrolRange' $m.patrolRange 0.1 50
@@ -378,10 +379,11 @@ if ($content.ContainsKey('enemies.json')) {
         Fail 'enemies.melee.hitRadius 不能小于 attackRange'
     }
 
-    $rangedFields = @('maxHealth', 'detectRadius', 'aimTime', 'fireCooldown', 'shotsPerAttack', 'shotInterval', 'bulletSpeed')
+    $rangedFields = @('maxHealth', 'damage', 'detectRadius', 'aimTime', 'fireCooldown', 'shotsPerAttack', 'shotInterval', 'bulletSpeed')
     Check-FieldSet 'enemies.ranged' $e.ranged $rangedFields
     $r = $e.ranged
     Check-Range 'enemies.ranged.maxHealth' $r.maxHealth 1 1000
+    Check-Range 'enemies.ranged.damage' $r.damage 1 1000
     Check-Range 'enemies.ranged.detectRadius' $r.detectRadius 0.1 50
     Check-Range 'enemies.ranged.aimTime' $r.aimTime 0 5
     Check-Range 'enemies.ranged.fireCooldown' $r.fireCooldown 0 10

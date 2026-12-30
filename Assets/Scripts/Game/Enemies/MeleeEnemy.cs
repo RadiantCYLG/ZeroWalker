@@ -110,14 +110,19 @@ namespace ZeroWalker.Enemies
             return new Vector2(sign, 0f);
         }
 
-        /// <summary>玩家还没有血量，命中只播特效。</summary>
+        /// <summary>扑击命中玩家：先播命中特效，再按 melee.damage 结算原始伤害。</summary>
         private void HitPlayer()
         {
-            if (hitEffectPrefab == null || Player == null)
+            if (Player == null)
                 return;
 
-            var effect = Instantiate(hitEffectPrefab, Player.transform.position, Quaternion.identity);
-            effect.SetTint(ContentLoader.Current.effects.hitEffectTint.ToColor());
+            if (hitEffectPrefab != null)
+            {
+                var effect = Instantiate(hitEffectPrefab, Player.transform.position, Quaternion.identity);
+                effect.SetTint(ContentLoader.Current.effects.hitEffectTint.ToColor());
+            }
+
+            Player.TakeDamage(ContentLoader.Current.enemies.melee.damage);
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
