@@ -37,6 +37,14 @@ namespace ZeroWalker.Player.States
             _elapsed += Time.deltaTime;
             if (_elapsed < _duration) return;
 
+            // 技能结束后扳机仍在按住时直接回到射击，不用玩家松手再按一次；
+            // 松开扳机则照常回到移动或待机。
+            if (Player.Inputs.AttackHeld)
+            {
+                Machine.ChangeState(Player.AttackState);
+                return;
+            }
+
             var hasMoveInput = Player.HasMoveInput;
             Machine.ChangeState(hasMoveInput ? Player.MoveState : Player.IdleState);
         }

@@ -225,6 +225,13 @@ namespace ZeroWalker.Player
             PlayerStatusMgr.Instance.SetDefenseState(IsCounterDefenseActive, CurrentDefense);
 
             inputReader.Poll();
+
+            // 1 技能是全局优先动作：待机、移动、瞄准连射、收枪和冲刺中按下都立刻释放，
+            // 避免只在 Idle / Move 中检测导致连射时按 Q 被攻击状态吞掉。
+            // 2 技能（F）的 Skill_02 挥击期间仍保持动作锁定，不在这里打断。
+            if (TryUseSkill1())
+                return;
+
             _machine.Tick();
         }
 
@@ -263,6 +270,21 @@ namespace ZeroWalker.Player
         {
             _skill1Cooldown.Start();
             PlayerStatusMgr.Instance.NotifySkill1Started(_skill1Cooldown.Duration);
+        }
+
+        /// <summary>
+        /// 尝试在当前帧释放 1 技能。冷却中或已经在 1 技能中返回 false；
+        /// F 的 Skill_02 挥击未结束时也返回 false，避免打断尚未结算的近战判定。
+        /// 返回 true 表示已切入 Skill1State，本帧不再执行原状态的 Tick。
+        /// </summary>
+        private bool TryUseSkill1()
+        {
+            if (!inputReader.Skill1Pressed || !CanUseSkill1) return false;
+            if (ReferenceEquals(_machine.Current, Skill1State)) return false;
+            if (ReferenceEquals(_machine.Current, MeleeState)) return false;
+
+            _machine.ChangeState(Skill1State);
+            return true;
         }
 
         /// <summary>
