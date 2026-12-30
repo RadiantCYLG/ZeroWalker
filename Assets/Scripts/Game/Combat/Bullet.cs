@@ -23,6 +23,9 @@ namespace ZeroWalker.Combat
         [Tooltip("特殊子弹使用的白色弹体贴图，配合 specialColor 染成高亮颜色")]
         [SerializeField] private Sprite specialSprite;
 
+        [Tooltip("1 技能激光使用的横向光束贴图；使用激光时隐藏普通子弹的附加光晕与拖尾")]
+        [SerializeField] private Sprite laserSprite;
+
         [Tooltip("敌方子弹使用的圆形白色弹体贴图，配合 enemyColor 染成红色")]
         [SerializeField] private Sprite enemySprite;
 
@@ -145,7 +148,8 @@ namespace ZeroWalker.Combat
         }
 
         /// <summary>
-        /// 发射 1 技能激光：方向沿用准星方向，外观用拉长的特殊弹体，颜色/速度/寿命/伤害/减速均来自 bullet.json。
+        /// 发射 1 技能激光：方向沿用准星方向，外观使用独立激光贴图（缺失时退回特殊弹体），
+        /// 颜色/缩放/速度/寿命/伤害/减速均来自 bullet.json。
         /// 激光命中目标不调用 Finish，会继续飞行直到寿命耗尽，再由对象池回收。
         /// </summary>
         public void LaunchLaser(Vector2 direction)
@@ -163,7 +167,8 @@ namespace ZeroWalker.Combat
                 _piercedTargets.Clear();
 
             ShotColor = Tuning.laserColor.ToColor();
-            ApplyRenderer(specialSprite != null ? specialSprite : _normalSprite,
+            var laserArt = laserSprite != null ? laserSprite : (specialSprite != null ? specialSprite : _normalSprite);
+            ApplyRenderer(laserArt,
                 Tuning.laserScaleX, Tuning.laserScaleY);
 
             var angle = Mathf.Atan2(_direction.y, _direction.x) * Mathf.Rad2Deg;

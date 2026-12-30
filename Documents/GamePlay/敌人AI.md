@@ -207,7 +207,7 @@ Game/Enemies/*（落地：写刚体速度、翻朝向、生成子弹、播特效
 | 清空后的追加波次独立倒计时，只追加两波 | 用户确认：每个区域第一波清空后等 1.5 秒在玩家当时所在区域追加一波，追加波清空后同样再追加一波，每个第一波链只追加两波（`followUpWaveCount=2`）；多个波次先后清空各排各的倒计时（用户选择「各排各的倒计时」）。时间和次数进 `spawn.json` 便于试玩；导演用波次列表轮询 `EnemyHealth.IsDead` 判定清空，不反向依赖视图销毁；刷怪目标在倒计时结束时按玩家当前 x 重新取区域，玩家不在活动范围内时退回该波原来所在区域。追加波还要在玩家周围且保证玩家当下能看到：倒计时结束时取 `Camera.main` 的可见世界矩形并向内缩 `viewportPaddingX/Y`，与玩家当前所在区域求交，再限制在玩家 `followUpSpawnRadius` 内；第一波保持原规则（整块区域随机），不受画面与半径限制 |
 | 敌人对象池复用，死亡不销毁 | 用户反馈刷怪卡顿掉帧，要求用对象池：`EnemyPool` 按预制体维护失活敌人队列，刷怪优先 `Rent` 复用并重置状态，队列为空才实例化；死亡动画 + `deathDelay` 播完由视图调用 `NotifyDeathFinished`，池 `Return` 失活入队。复用需要重置血量/碰撞体、刚体速度、朝向与视觉缩放、大脑与状态、Spine 动画轨道与闪色，分别落在 `EnemyHealth.ResetForPool`、`EnemyAgent.ResetForReuse`/`ResetBehavior`、视图 `HandleReused`；`Reused`/`DeathFinished` 事件保持视图与逻辑解耦 |
 | 玩家子弹也走对象池，敌方子弹暂不池化 | 连射时玩家子弹频繁生成与销毁，`BulletPool` 按预制体维护队列，`Rent` 优先复用并 `ResetForReuse`，子弹经 `Finished` 事件回池；敌方子弹单轮只有两发且冷却较长，暂不纳入池，保持 `RangedEnemy` 简单。`Bullet` 对无订阅者保留销毁兜底，因此两边共用同一预制体和脚本 |
-| 激光复用 `Bullet` 预制体/对象池，减速走 `ISlowable` | 1 技能激光先用现有子弹染色+拉伸的简易表现，不新增预制体与美术接线；激光仍是 `BulletSide.Player`，`OnTriggerEnter2D` 用 `HashSet` 去重后穿透结算，寿命到才回池。减速接口由 `EnemyAgent` 实现，同时乘到 AI 时间步进、刚体速度与 Spine 动画 `TimeScale`，不改 `Core/Ai` 大脑；视图只订阅 `SlowChanged` 调当前轨道速度，保持逻辑与表现解耦 |
+| 激光复用 `Bullet` 预制体/对象池，减速走 `ISlowable` | 1 技能激光在 `Bullet` 预制体上使用独立 `laserSprite`（`Assets/ArtRes/VFX/Q_laser_bullet.png`），仍复用同一 `Bullet` 预制体/对象池，不改碰撞与穿透逻辑；激光仍是 `BulletSide.Player`，`OnTriggerEnter2D` 用 `HashSet` 去重后穿透结算，寿命到才回池。减速接口由 `EnemyAgent` 实现，同时乘到 AI 时间步进、刚体速度与 Spine 动画 `TimeScale`，不改 `Core/Ai` 大脑；视图只订阅 `SlowChanged` 调当前轨道速度，保持逻辑与表现解耦 |
 
 ## 9. 怎么加第三种敌人
 

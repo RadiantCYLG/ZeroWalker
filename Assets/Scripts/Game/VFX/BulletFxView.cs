@@ -34,6 +34,13 @@ namespace ZeroWalker.VFX
 
         private void HandleLaunched(Color shotColor)
         {
+            // 激光使用独立光束贴图，原画已包含光晕和尾部，不再叠加普通子弹的附加光效。
+            if (bullet != null && bullet.IsLaser)
+            {
+                Hide();
+                return;
+            }
+
             var tuning = ContentLoader.Current.effects.bulletFx;
             var enemy = bullet != null && bullet.Side == BulletSide.Enemy;
 
@@ -48,20 +55,12 @@ namespace ZeroWalker.VFX
 
             if (trail != null)
             {
-                // 激光本体已经横向拉长，拖尾会从枪口延伸到角色身后，因此只给普通子弹显示拖尾。
-                if (bullet != null && bullet.IsLaser)
-                {
-                    trail.enabled = false;
-                }
-                else
-                {
-                    var trailColor = shotColor;
-                    trailColor.a = enemy ? tuning.enemyTrailAlpha : tuning.trailAlpha;
-                    trail.color = trailColor;
-                    trail.transform.localPosition = tuning.trailOffset.ToVector3();
-                    trail.transform.localScale = tuning.trailScale.ToVector3();
-                    trail.enabled = true;
-                }
+                var trailColor = shotColor;
+                trailColor.a = enemy ? tuning.enemyTrailAlpha : tuning.trailAlpha;
+                trail.color = trailColor;
+                trail.transform.localPosition = tuning.trailOffset.ToVector3();
+                trail.transform.localScale = tuning.trailScale.ToVector3();
+                trail.enabled = true;
             }
         }
 

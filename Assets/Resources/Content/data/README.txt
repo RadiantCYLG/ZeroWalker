@@ -96,9 +96,9 @@ bullet.json —— 子弹的飞行与外观数值
   laserDamage    激光命中单个敌人的伤害（默认 1）
   laserSlowFactor 激光命中后敌人的移动/攻击速度倍率（0.05–1，默认 0.35 = 降到 35%）
   laserSlowDuration 减速持续时间（秒，默认 3）；重复命中会刷新为更长的剩余时间
-  laserColor     激光颜色（RGBA，各通道 0–1，默认浅青色）
-  laserScaleX    激光拉伸后的横向缩放倍数（X 轴，默认 4；复用 bullet 预制体，不新增美术资源）
-  laserScaleY    激光横向缩放倍数（Y 轴，默认 1）
+  laserColor     激光整体染色（RGBA，各通道 0–1，默认白色 = 保持 Q_laser_bullet.png 原画色彩）
+  laserScaleX    激光沿飞行方向的缩放倍数（X 轴，默认 1；使用 bullet 预制体上的独立 laserSprite 贴图）
+  laserScaleY    激光垂直于飞行方向的缩放倍数（Y 轴，默认 1）
 
 --------------------------------------------------------------------
 camera.json —— 2D 相机跟随参数（CameraFollow2D 读取）

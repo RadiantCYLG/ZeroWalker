@@ -44,11 +44,11 @@ namespace ZeroWalker.Core.Model
         /// <summary>激光减速持续时间（秒）。</summary>
         public float laserSlowDuration = 3f;
 
-        /// <summary>激光颜色。</summary>
-        public RgbaColor laserColor = new RgbaColor(0.45f, 1f, 0.95f, 1f);
+        /// <summary>激光整体染色；默认白色以保持独立激光贴图的原有色彩。</summary>
+        public RgbaColor laserColor = RgbaColor.White();
 
         /// <summary>激光沿飞行方向的长度缩放倍数。</summary>
-        public float laserScaleX = 4f;
+        public float laserScaleX = 1f;
 
         /// <summary>激光垂直于飞行方向的粗细缩放倍数。</summary>
         public float laserScaleY = 1f;
