@@ -30,6 +30,9 @@ namespace ZeroWalker.Player
 
         public int Health => _health != null ? _health.Current : 0;
 
+        /// <summary>生命值是否已经小于等于 0（本局尚未重置时视为未死亡）。</summary>
+        public bool IsDead => _health != null && _health.IsDead;
+
         /// <summary>冲刺冷却剩余时间（秒），供面板重新显示时对齐。</summary>
         public float DashCooldownRemaining => _dashCooldownRemaining;
 

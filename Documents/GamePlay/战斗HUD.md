@@ -150,7 +150,7 @@ GameHudPanel（RectTransform + CanvasGroup + GameHudPanel）
 
 ## 5. 已知限制
 
-- **有血量但没有死亡流程**：血量可以被打到 0，HUD 会显示 `0/300`、血条全空，但玩家仍可行动；没有受击硬直、无敌帧、死亡与重开。
+- **有死亡状态但没有重开流程**：血量归零后 HUD 停在 `0/300`、血条全空，技能冷却遮罩也随玩家冷却计时一起冻结；玩家进入 `PlayerDeadState` 并停止操控。没有受击硬直、无敌帧、失败结算界面、复活或重新开始按钮（重开需重新进入 Play/场景）。
 - **分段数不是纯运行时参数**：`hudHealthSegments` 只在生成预制体时决定分段数组长度，改完要重跑菜单；尺寸、位置与颜色保存在预制体里，运行时不再用 `ui.json` 覆盖。
 - **表只提供生成初值**：`ui.json` 的 HUD 尺寸是生成菜单的初始值，重跑菜单会覆盖在预制体上的手工布局；`panelFadeDuration` 仍在运行时读表，文案仍在 `ui.csv`，数据仍由 `PlayerStatusMgr` 事件驱动。
 - **只有中文**：`ContentLoader.GetText` 当前固定读 `ui.csv` 的 `zh` 列，`en` 列已预留但没有切换入口。

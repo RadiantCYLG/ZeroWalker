@@ -214,6 +214,28 @@ namespace ZeroWalker.Player
 #endif
         }
 
+        /// <summary>
+        /// 清空已经采样到本帧的输入快照，并关闭瞄准开关。
+        /// 死亡等需要立刻交出操控的状态调用；之后只要不再调用 Poll()，这些输入就不会恢复。
+        /// </summary>
+        public void ResetInput()
+        {
+            MoveAxis = 0f;
+            DepthAxis = 0f;
+            AttackHeld = false;
+            AttackPressed = false;
+            DashPressed = false;
+            MeleePressed = false;
+            Skill1Pressed = false;
+            AimActive = false;
+            AimScreenPosition = Vector2.zero;
+
+            _attackHeld = false;
+            _dashHeld = false;
+            _meleeHeld = false;
+            _skill1Held = false;
+        }
+
         /// <summary>供自动化验证/演示使用的输入覆盖（发行版中为空操作）。</summary>
         public void SetOverride(
             bool enable,

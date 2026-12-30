@@ -56,6 +56,7 @@ namespace ZeroWalker.Player
         public PlayerDashState DashState { get; private set; }
         public PlayerMeleeState MeleeState { get; private set; }
         public PlayerSkill1State Skill1State { get; private set; }
+        public PlayerDeadState DeadState { get; private set; }
 
         private PlayerTuning _tuning;
 
@@ -73,6 +74,9 @@ namespace ZeroWalker.Player
         public MuzzlePoint Muzzle => muzzle;
         public StateMachine Machine => _machine;
         public ArenaBounds Arena => arena;
+
+        /// <summary>玩家是否已死亡（血量归零）。</summary>
+        public bool IsDead => PlayerStatusMgr.Instance.IsDead;
 
         /// <summary>玩家可调数值（来自 Content/data/player.json）。</summary>
         public PlayerTuning Tuning
@@ -201,6 +205,7 @@ namespace ZeroWalker.Player
             DashState = new PlayerDashState(this, _machine);
             MeleeState = new PlayerMeleeState(this, _machine);
             Skill1State = new PlayerSkill1State(this, _machine);
+            DeadState = new PlayerDeadState(this, _machine);
         }
 
         private void Start()
@@ -210,6 +215,13 @@ namespace ZeroWalker.Player
 
         private void Update()
         {
+            // 血量归零后立刻进入死亡状态并停止消费输入；计时器、技能与所有操控都不再推进。
+            if (IsDead)
+            {
+                EnterDeathState();
+                return;
+            }
+
             // 冲刺/技能冷却独立于状态机计时，保证任何状态下都按真实时间恢复
             _dashCooldown.Tick(Time.deltaTime);
             PlayerStatusMgr.Instance.SetDashRecovery(_dashCooldown.Remaining, _dashCooldown.Duration);
@@ -414,12 +426,31 @@ namespace ZeroWalker.Player
         }
 
         /// <summary>
-        /// 受到伤害时由敌方子弹结算：PlayerStatusMgr 会先按当前防御力减伤，
-        /// 血量归零后仍可行动（目前没有受击/死亡状态），但不会再继续扣成负数，HUD 会停在 0。
+        /// 受到伤害时由敌方攻击结算：PlayerStatusMgr 先按当前防御力减伤；
+        /// 生命值扣到 0（或更低）时立刻切入死亡状态，之后伤害不会再让血量变成负数。
         /// </summary>
         public void TakeDamage(int amount)
         {
             PlayerStatusMgr.Instance.ApplyDamage(amount);
+            if (IsDead)
+            {
+                EnterDeathState();
+            }
+        }
+
+        /// <summary>
+        /// 进入死亡状态：只做一次。清空输入快照并关闭瞄准，结束护罩与防御加成，
+        /// 再由 PlayerDeadState 停住角色并播放一次 Die。已经死亡时重复调用不会重播动画。
+        /// </summary>
+        private void EnterDeathState()
+        {
+            if (ReferenceEquals(_machine.Current, DeadState))
+                return;
+
+            inputReader.ResetInput();
+            _skill2DefenseTimer.Reset();
+            PlayerStatusMgr.Instance.SetDefenseState(false, Tuning.defense);
+            _machine.ChangeState(DeadState, true);
         }
 
         /// <summary>立刻在枪口生成一发普通子弹。</summary>
