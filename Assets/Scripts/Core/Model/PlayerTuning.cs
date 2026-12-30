@@ -53,12 +53,18 @@ namespace ZeroWalker.Core.Model
 
         /// <summary>
         /// 2 技能防护罩的可见半径（米）。护罩画面按这个半径绘制，
-        /// 护罩持续期间近战敌人的碰撞盒也不得进入这个圆内。
+        /// 护罩持续期间近战/远程敌人的碰撞盒都不能进入这个圆内。
         /// </summary>
         public float skill2ShieldRadius = 1.3f;
 
         /// <summary>防护罩圆心相对玩家根节点的高度偏移（米）。</summary>
         public float skill2ShieldCenterY = 0.9f;
+
+        /// <summary>
+        /// 护罩挤出速度（米/秒）：护罩与近战/远程敌人的碰撞盒相交时，
+        /// 敌人每个物理帧最多向外移动这么多，逐帧离开护罩而不是一帧瞬移。
+        /// </summary>
+        public float skill2ShieldPushSpeed = 3f;
 
         /// <summary>
         /// 是否启用瞄准角度限制。
@@ -167,6 +173,11 @@ namespace ZeroWalker.Core.Model
             if (skill2ShieldCenterY < -10f || skill2ShieldCenterY > 10f)
             {
                 problems.Add("player.skill2ShieldCenterY 必须在 [-10, 10] 之间");
+            }
+
+            if (skill2ShieldPushSpeed <= 0f || skill2ShieldPushSpeed > 20f)
+            {
+                problems.Add("player.skill2ShieldPushSpeed 必须在 (0, 20] 之间");
             }
 
             if (aimMaxAngle <= 0f || aimMaxAngle >= 90f)

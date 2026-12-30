@@ -3,7 +3,7 @@ using System;
 namespace ZeroWalker.Core.Rules
 {
     /// <summary>
-    /// 2 技能护罩的阻挡规则：护罩持续期间，近战敌人的碰撞盒不能与护罩圆相交。
+    /// 2 技能护罩的阻挡规则：计算敌人碰撞盒的推出量，供近战与远程敌人在护罩期间逐帧挤出与沿边滑动使用。
     /// 纯几何，不依赖 UnityEngine，可单独测试。
     /// 护罩圆的半径与圆心高度来自 player.json，与 PlayerShieldView 的画面共用同一组值。
     /// </summary>

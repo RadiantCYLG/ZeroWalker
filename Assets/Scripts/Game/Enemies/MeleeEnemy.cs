@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 using ZeroWalker.Core.Ai;
-using ZeroWalker.Core.Rules;
 using ZeroWalker.Framework.Content;
 using ZeroWalker.VFX;
 
@@ -22,32 +21,11 @@ namespace ZeroWalker.Enemies
 
         private MeleeEnemyBrain _brain;
         private MeleeEnemyState _lastState = MeleeEnemyState.Patrol;
-        private Vector2 _bodyHalfExtents;
-        private Vector2 _bodyCenterOffset;
 
         /// <summary>当前 AI 状态（供视图初始化动画；大脑还没创建时按巡逻处理）。</summary>
         public MeleeEnemyState State => _brain != null ? _brain.State : MeleeEnemyState.Patrol;
 
         protected override string ReviveAnimationName => ContentLoader.Current.assets.meleeEnemy.animations.revive;
-
-        protected override void Awake()
-        {
-            base.Awake();
-
-            // 护罩阻挡用身体碰撞盒近似近战敌人的占位，避免敌人视觉/身体压进护罩里
-            var bodyCollider = GetComponent<Collider2D>();
-            if (bodyCollider != null)
-            {
-                var bounds = bodyCollider.bounds;
-                _bodyHalfExtents = bounds.extents;
-                _bodyCenterOffset = (Vector2)(bounds.center - transform.position);
-            }
-            else
-            {
-                _bodyHalfExtents = Vector2.zero;
-                _bodyCenterOffset = Vector2.zero;
-            }
-        }
 
         protected override void OnReviveFinished()
         {
@@ -84,51 +62,6 @@ namespace ZeroWalker.Enemies
 
             if (intent.Attack)
                 HitPlayer();
-        }
-
-        /// <summary>
-        /// 2 技能护罩期间，把本敌人的碰撞盒限制在护罩圆外：
-        /// 已经进入圆内的（护罩刚开启、玩家走进、从池里复用）当帧直接推出；
-        /// 本帧速度会让盒子压进圆内的，则沿护罩边缘滑动，不改变大脑的追击/扑击判定。
-        /// </summary>
-        private void KeepOutsideShield(ref EnemyIntent intent, float dt)
-        {
-            if (Player == null || !Player.IsCounterDefenseActive || dt <= 0f)
-                return;
-
-            var playerTuning = Player.Tuning;
-            var radius = playerTuning.skill2ShieldRadius;
-            if (radius <= 0f)
-                return;
-
-            var shieldCenter = (Vector2)Player.transform.position + new Vector2(0f, playerTuning.skill2ShieldCenterY);
-            var velocity = new Vector2(intent.MoveX, intent.MoveY);
-            var position = Body.position;
-
-            ShieldBlockRule.ResolveBoxOutsideCircle(
-                shieldCenter.x, shieldCenter.y, radius,
-                position.x + _bodyCenterOffset.x, position.y + _bodyCenterOffset.y,
-                _bodyHalfExtents.x, _bodyHalfExtents.y,
-                out var pushX, out var pushY);
-            if (pushX != 0f || pushY != 0f)
-            {
-                position += new Vector2(pushX, pushY);
-                Body.position = position;
-            }
-
-            var stepCenter = position + _bodyCenterOffset + velocity * dt;
-            ShieldBlockRule.ResolveBoxOutsideCircle(
-                shieldCenter.x, shieldCenter.y, radius,
-                stepCenter.x, stepCenter.y,
-                _bodyHalfExtents.x, _bodyHalfExtents.y,
-                out pushX, out pushY);
-            if (pushX != 0f || pushY != 0f)
-            {
-                velocity = (velocity * dt + new Vector2(pushX, pushY)) / dt;
-            }
-
-            intent.MoveX = velocity.x;
-            intent.MoveY = velocity.y;
         }
 
         /// <summary>

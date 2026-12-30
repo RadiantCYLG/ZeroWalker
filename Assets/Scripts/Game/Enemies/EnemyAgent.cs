@@ -4,6 +4,7 @@ using Spine.Unity;
 using UnityEngine;
 using ZeroWalker.Combat;
 using ZeroWalker.Core.Ai;
+using ZeroWalker.Core.Rules;
 using ZeroWalker.Player;
 
 namespace ZeroWalker.Enemies
@@ -24,6 +25,8 @@ namespace ZeroWalker.Enemies
         private Rigidbody2D _body;
         private EnemyHealth _health;
         private PlayerController _player;
+        private Vector2 _bodyHalfExtents;
+        private Vector2 _bodyCenterOffset;
         private Vector3 _initialVisualScale;
         private float _reviveDuration;
         private float _reviveRemaining;
@@ -68,6 +71,21 @@ namespace ZeroWalker.Enemies
         {
             _body = GetComponent<Rigidbody2D>();
             _health = GetComponent<EnemyHealth>();
+
+            // 护罩挤出/阻挡用身体碰撞盒近似敌人的占位，避免视觉/身体压进护罩里。
+            // 近战与远程预制体的碰撞体都挂在根节点上，量一次即可。
+            var bodyCollider = GetComponent<Collider2D>();
+            if (bodyCollider != null)
+            {
+                var bounds = bodyCollider.bounds;
+                _bodyHalfExtents = bounds.extents;
+                _bodyCenterOffset = (Vector2)(bounds.center - transform.position);
+            }
+            else
+            {
+                _bodyHalfExtents = Vector2.zero;
+                _bodyCenterOffset = Vector2.zero;
+            }
 
             // 先按复活动画处理，Start 里拿到动画时长后再开始倒计时
             IsReviving = true;
@@ -258,6 +276,61 @@ namespace ZeroWalker.Enemies
 
             var scale = visual.localScale;
             visual.localScale = new Vector3(Mathf.Abs(scale.x) * intent.Facing, scale.y, scale.z);
+        }
+
+        /// <summary>
+        /// 2 技能护罩期间，把本敌人的身体碰撞盒限制在护罩圆外。
+        /// 已经和圆相交的（护罩刚开启、玩家走进、对象池复用）不瞬移：本帧放弃 AI 速度，
+        /// 按 skill2ShieldPushSpeed 逐物理帧向圆外挤出，直到完全离开护罩；
+        /// 本来在圆外、但本帧移动会压进圆内的，则沿护罩边缘滑动。
+        /// 近战与远程敌人都在 ApplyIntent 前调用，护罩期间对两种敌人都生效。
+        /// </summary>
+        protected void KeepOutsideShield(ref EnemyIntent intent, float dt)
+        {
+            if (_player == null || !_player.IsCounterDefenseActive || dt <= 0f)
+                return;
+
+            var playerTuning = _player.Tuning;
+            var radius = playerTuning.skill2ShieldRadius;
+            if (radius <= 0f)
+                return;
+
+            var shieldCenter = (Vector2)_player.transform.position + new Vector2(0f, playerTuning.skill2ShieldCenterY);
+            var position = _body.position;
+
+            ShieldBlockRule.ResolveBoxOutsideCircle(
+                shieldCenter.x, shieldCenter.y, radius,
+                position.x + _bodyCenterOffset.x, position.y + _bodyCenterOffset.y,
+                _bodyHalfExtents.x, _bodyHalfExtents.y,
+                out var pushX, out var pushY);
+            if (pushX != 0f || pushY != 0f)
+            {
+                // 仍在圆内：本帧只沿推出方向走最多 pushSpeed * dt 的距离；
+                // 剩余距离不足一步时按剩余距离减速，刚好停在圆外，避免冲过头。
+                var pushDistance = Mathf.Sqrt(pushX * pushX + pushY * pushY);
+                var step = Mathf.Min(pushDistance, playerTuning.skill2ShieldPushSpeed * dt);
+                intent.MoveX = pushX / pushDistance * (step / dt);
+                intent.MoveY = pushY / pushDistance * (step / dt);
+                return;
+            }
+
+            var velocity = new Vector2(intent.MoveX, intent.MoveY);
+            if (velocity.x == 0f && velocity.y == 0f)
+                return;
+
+            // 已经在外侧：预测本帧位移，若会压进圆内则抵消法向分量、保留切线方向，沿边滑动。
+            var stepCenter = position + _bodyCenterOffset + velocity * dt;
+            ShieldBlockRule.ResolveBoxOutsideCircle(
+                shieldCenter.x, shieldCenter.y, radius,
+                stepCenter.x, stepCenter.y,
+                _bodyHalfExtents.x, _bodyHalfExtents.y,
+                out pushX, out pushY);
+            if (pushX != 0f || pushY != 0f)
+            {
+                velocity = (velocity * dt + new Vector2(pushX, pushY)) / dt;
+                intent.MoveX = velocity.x;
+                intent.MoveY = velocity.y;
+            }
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

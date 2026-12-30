@@ -69,7 +69,10 @@ namespace ZeroWalker.Enemies
 
             var previous = _brain.State;
             // 减速放慢瞄准与开火冷却节奏（远程敌人不移动，子弹飞行速度不变）
-            var intent = _brain.Tick(Time.fixedDeltaTime * ActionSpeedMultiplier, senses);
+            var dt = Time.fixedDeltaTime;
+            var intent = _brain.Tick(dt * ActionSpeedMultiplier, senses);
+            // 远程敌人平时不动，但护罩会把它平滑挤出；挤出速度不受自身减速影响
+            KeepOutsideShield(ref intent, dt);
             ApplyIntent(intent);
 
             if (_brain.State != previous)
