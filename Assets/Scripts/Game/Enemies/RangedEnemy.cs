@@ -62,6 +62,12 @@ namespace ZeroWalker.Enemies
             _brain = new RangedEnemyBrain(ContentLoader.Current.enemies.ranged);
         }
 
+        protected override void OnPlayerDied()
+        {
+            // 新大脑从 Scan 开始，立刻广播让表现退出瞄准/开火并回到 Idle。
+            StateChanged?.Invoke(State);
+        }
+
         private void FixedUpdate()
         {
             if (IsReviving || _brain == null || !TryGetSenses(out var senses))

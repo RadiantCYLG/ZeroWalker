@@ -34,9 +34,15 @@ namespace ZeroWalker.Enemies
 
         protected override void ResetBehavior()
         {
-            // 巡逻路径以出生点为中心，所以把出生时的 x 当原点交给大脑
-            _brain = new MeleeEnemyBrain(ContentLoader.Current.enemies.melee, transform.position.x);
+            // 巡逻路径以出生点为中心；玩家死亡脱战也复用这里，保持原出生点而不是以当前位置为新巡逻中心
+            _brain = new MeleeEnemyBrain(ContentLoader.Current.enemies.melee, SpawnPosition.x);
             _lastState = _brain.State;
+        }
+
+        protected override void OnPlayerDied()
+        {
+            // 新大脑从 Patrol 开始，立刻广播让表现从攻击/追击切回巡逻动画。
+            StateChanged?.Invoke(State);
         }
 
         private void FixedUpdate()

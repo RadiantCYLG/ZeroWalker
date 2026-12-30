@@ -28,6 +28,7 @@ namespace ZeroWalker.Enemies
         private Vector2 _bodyHalfExtents;
         private Vector2 _bodyCenterOffset;
         private Vector3 _initialVisualScale;
+        private bool _playerDeathHandled;
         private float _reviveDuration;
         private float _reviveRemaining;
         private float _slowRemaining;
@@ -36,6 +37,8 @@ namespace ZeroWalker.Enemies
         protected Rigidbody2D Body => _body;
         protected EnemyHealth Health => _health;
         protected PlayerController Player => _player;
+        /// <summary>本实例最近一次刷新时的出生位置；玩家死亡脱战后近战据此回到原巡逻区域。</summary>
+        protected Vector2 SpawnPosition { get; private set; }
 
         /// <summary>场景里所有敌人（含已死与对象池里未激活的实例；遍历时按 isActiveAndEnabled 过滤）。</summary>
         protected static IReadOnlyList<EnemyAgent> ActiveAgents => Active;
@@ -110,6 +113,8 @@ namespace ZeroWalker.Enemies
         protected virtual void Start()
         {
             _player = FindObjectOfType<PlayerController>();
+            SpawnPosition = transform.position;
+            _playerDeathHandled = _player != null && _player.IsDead;
             _reviveDuration = ResolveReviveDuration();
             _reviveRemaining = _reviveDuration;
             IsReviving = _reviveRemaining > 0f;
@@ -126,6 +131,8 @@ namespace ZeroWalker.Enemies
 
             _body.velocity = Vector2.zero;
             _body.angularVelocity = 0f;
+            SpawnPosition = transform.position;
+            _playerDeathHandled = _player != null && _player.IsDead;
             if (visual != null)
                 visual.localScale = _initialVisualScale;
 
@@ -251,12 +258,29 @@ namespace ZeroWalker.Enemies
             if (_player == null)
                 return false;
 
+            var playerDead = _player.IsDead;
+            if (playerDead && !_playerDeathHandled)
+            {
+                // 玩家刚进入死亡状态：解除目标锁定，清空前摇/连发/扑击计时并回到初始 AI 状态。
+                // 之后仍按常规 Tick 行动，但 HasPlayer 为 false，近战继续巡逻、远程停在待机，
+                // 不会再次发现或攻击已死亡的玩家。
+                _playerDeathHandled = true;
+                _body.velocity = Vector2.zero;
+                ResetBehavior();
+                OnPlayerDied();
+            }
+            else if (!playerDead)
+            {
+                // 同一场景未来若支持玩家复活，允许敌人重新正常感知与索敌。
+                _playerDeathHandled = false;
+            }
+
             var self = (Vector2)transform.position;
             var other = (Vector2)_player.transform.position;
 
             senses = new EnemySenses
             {
-                HasPlayer = true,
+                HasPlayer = !playerDead,
                 SelfX = self.x,
                 SelfY = self.y,
                 PlayerX = other.x,
@@ -264,6 +288,11 @@ namespace ZeroWalker.Enemies
                 PlayerDistance = Vector2.Distance(self, other)
             };
             return true;
+        }
+
+        /// <summary>玩家进入死亡状态、脱战重置刚完成后调用；子类广播一次状态让视图立即回到初始动画。</summary>
+        protected virtual void OnPlayerDied()
+        {
         }
 
         /// <summary>把大脑给出的意图落实成速度与朝向。</summary>
