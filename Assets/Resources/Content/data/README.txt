@@ -236,8 +236,10 @@ spawn.json —— 区域划分与波次刷怪的规则
       其余区域在玩家进入并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
       （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
       每个区域一局只刷一次：初始就有敌人的区域和玩家触发刷过的区域，再次进入都不会再刷。
-      每个区域的第一波被全部消灭后，隔 nextWaveDelay 在玩家当时所在区域追加一波敌人；
-      追加的这波被清空后再隔 nextWaveDelay 追加下一波，共追加 followUpWaveCount 波。
+      每个区域的第一波被全部消灭后，除 followUpExcludedRegions 里的区域（默认第 1 区）外，
+      隔 nextWaveDelay 在玩家当时所在区域追加一波敌人；追加的这波被清空后再隔 nextWaveDelay
+      追加下一波，最多追加 followUpWaveCount 波；清空 followUpExcludedRegions 里的区域中的波次后
+      不再排追加倒计时（默认第 1 区的第一波清空后不再追加敌人）。
       追加波的落点还要限制在当前相机画面窗口内（四周按 viewportPaddingX/Y 内缩）、且离玩家
       不超过 followUpSpawnRadius；第一波不受画面与周围半径限制，仍按所在区域随机。
       每清空一波独立排一个倒计时，多个第一波先后被清空会各自追加，不互相覆盖。
@@ -246,14 +248,18 @@ spawn.json —— 区域划分与波次刷怪的规则
       下次刷怪优先从池队列复用同预制体实例（重置血量、大脑、朝向、动画、闪色等状态后重新播 Revive），
       队列为空时才重新实例化。
   regionCount     整张地图横向等分成多少个区域（整数，至少 1；默认 4）
-  initialEnemyRegions 开局就存在敌人的区域下标列表（0 开始的整数数组，从左到右；
-                  默认 [1, 3]：第 2、4 区开局有敌人，第 1、3 区由玩家进入停留触发；
-                  空数组 [] 表示所有区域都靠玩家进入触发；
-                  每个下标必须在 0 到 regionCount-1 之间，且不能重复）
-  enterDelay      进入区域后需要连续停留多久才刷怪（秒，默认 0.6）
-  nextWaveDelay   一波敌人被全部消灭后，隔多久在玩家当时所在区域刷下一波（秒，默认 1.5）
-  followUpWaveCount 每个区域的第一波被消灭后，最多再追加多少波（整数，默认 2；0 表示不再追加；
-                  追加的波同样隔 nextWaveDelay 刷新，刷在倒计时结束时玩家所在的区域）
+   initialEnemyRegions 开局就存在敌人的区域下标列表（0 开始的整数数组，从左到右；
+                   默认 [1, 3]：第 2、4 区开局有敌人，第 1、3 区由玩家进入停留触发；
+                   空数组 [] 表示所有区域都靠玩家进入触发；
+                   每个下标必须在 0 到 regionCount-1 之间，且不能重复）
+   followUpExcludedRegions 清空后不再追加后续波次的区域下标列表（0 开始的整数数组，从左到右；
+                   默认 [0]：第 1 区的第一波清空后不再排追加倒计时；清空这些区域里的波次后
+                   也不再继续追加；空数组 [] 表示所有区域都按 followUpWaveCount 追加；
+                   每个下标必须在 0 到 regionCount-1 之间，且不能重复）
+   enterDelay      进入区域后需要连续停留多久才刷怪（秒，默认 0.6）
+   nextWaveDelay   一波敌人被全部消灭后，隔多久在玩家当时所在区域刷下一波（秒，默认 1.5）
+   followUpWaveCount 除 followUpExcludedRegions 外，每个区域的第一波被消灭后最多再追加多少波（整数，默认 2；0 表示不再追加；
+                   追加的波同样隔 nextWaveDelay 刷新，刷在倒计时结束时玩家所在的区域）
   followUpSpawnRadius 追加波的刷怪点距玩家的最大距离（世界单位，默认 5；0 表示不限制；
                   大于 0 时不能小于 playerSafeRadius；只在追加波生效）
   viewportPaddingX 追加波的刷怪点离相机画面左右边缘的最小距离（世界单位，默认 0.8；0 表示可贴边）

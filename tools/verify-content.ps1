@@ -115,7 +115,7 @@ $schema = @{
     'player.json'    = @('moveSpeed', 'moveSpeedY', 'dashDistance', 'dashDuration', 'dashCooldown', 'moveDeadzone', 'maxHealth', 'defense', 'meleeDamage', 'meleeRange', 'skill1Cooldown', 'skill2Cooldown', 'skill2DefenseDuration', 'skill2DefenseBonus', 'skill2ShieldRadius', 'skill2ShieldCenterY', 'skill2ShieldPushSpeed', 'limitAimAngle', 'aimMaxAngle', 'aimFacingDeadzone')
     'input.json'     = @('moveLeft', 'moveRight', 'moveUp', 'moveDown', 'dash', 'dashSecondary', 'melee', 'skill1', 'attack', 'aim')
     'arena.json'     = @('minY', 'maxY')
-    'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
+    'spawn.json'     = @('regionCount', 'initialEnemyRegions', 'followUpExcludedRegions', 'enterDelay', 'nextWaveDelay', 'followUpWaveCount', 'followUpSpawnRadius', 'viewportPaddingX', 'viewportPaddingY', 'meleeMin', 'meleeMax', 'rangedMin', 'rangedMax', 'spawnPaddingX', 'spawnPaddingY', 'minSpawnSpacing', 'playerSafeRadius')
     'ui.json'        = @('aimRingSize', 'aimDotSize', 'panelFadeDuration', 'hudHealthSegments', 'hudHealthSegmentWidth', 'hudHealthSegmentHeight', 'hudHealthSegmentGap', 'hudStaminaBarWidth', 'hudStaminaBarHeight', 'hudKillHoldDuration', 'hudKillIconPunchScale', 'hudKillIconPunchUpDuration', 'hudKillIconPunchDownDuration')
 'enemies.json'   = @('hitColor', 'hitFlashDuration', 'deathDelay', 'melee', 'ranged')
     'bullet.json'    = @('speed', 'lifeTime', 'damage', 'normalColor', 'specialColor', 'specialScale', 'enemyColor', 'enemyScale', 'laserSpeed', 'laserLifeTime', 'laserDamage', 'laserSlowFactor', 'laserSlowDuration', 'laserColor', 'laserScaleX', 'laserScaleY')
@@ -337,6 +337,43 @@ if ($content.ContainsKey('spawn.json')) {
             }
             else {
                 Pass ('spawn 初始敌人区域有效（0 开始下标：' + ($initialRegions -join ', ') + '）')
+            }
+        }
+    }
+
+    $excludedRegions = $s.followUpExcludedRegions
+    if ($excludedRegions -isnot [System.Array]) {
+        Fail 'spawn.followUpExcludedRegions 必须是数组（0 开始的区域下标，不排除请填 []）'
+    }
+    else {
+        $excludedInvalid = $false
+        $seenExcluded = @{}
+        foreach ($region in $excludedRegions) {
+            $number = ToNumber $region
+            if ($null -eq $number -or $number -ne [Math]::Floor($number)) {
+                Fail ('spawn.followUpExcludedRegions 里的值必须是整数，实际：' + $region)
+                $excludedInvalid = $true
+                continue
+            }
+            if ($number -lt 0 -or $number -ge [double]$s.regionCount) {
+                Fail ('spawn.followUpExcludedRegions 下标超出范围 [0, regionCount)：' + $number)
+                $excludedInvalid = $true
+                continue
+            }
+            $key = [int]$number
+            if ($seenExcluded.ContainsKey($key)) {
+                Fail ('spawn.followUpExcludedRegions 出现重复下标：' + $key)
+                $excludedInvalid = $true
+                continue
+            }
+            $seenExcluded[$key] = $true
+        }
+        if (-not $excludedInvalid) {
+            if ($excludedRegions.Count -eq 0) {
+                Pass 'spawn 不追加后续波的区域有效（空列表：所有区域都按 followUpWaveCount 追加）'
+            }
+            else {
+                Pass ('spawn 不追加后续波的区域有效（0 开始下标：' + ($excludedRegions -join ', ') + '）')
             }
         }
     }

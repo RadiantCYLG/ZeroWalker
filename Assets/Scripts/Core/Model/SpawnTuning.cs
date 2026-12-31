@@ -6,8 +6,10 @@ namespace ZeroWalker.Core.Model
     /// 区域刷怪规则。对应 Content/data/spawn.json。
     /// 把整张地图横向等分成若干区域：部分区域开局就有敌人，其余区域在玩家进入并连续停留够久后刷一波；
     /// 每个区域一局只刷一次，刷新过的区域再次经过不会重复刷。
-    /// 每个区域的第一波被清空后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
+    /// 除 followUpExcludedRegions 里的区域外，每个区域的第一波被清空后，
+    /// 隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
     /// 追加波刷在玩家周围（距玩家不超过 followUpSpawnRadius）且保证落在相机画面窗口内。
+    /// 默认 followUpExcludedRegions = [0]：第 1 区的第一波清空后不再追加敌人。
     /// </summary>
     public sealed class SpawnTuning
     {
@@ -22,13 +24,20 @@ namespace ZeroWalker.Core.Model
         /// </summary>
         public List<int> initialEnemyRegions = new List<int> { 1, 3 };
 
+        /// <summary>
+        /// 清空后不再追加后续波次的区域下标（0 开始，从左到右）。
+        /// 默认 [0]：第 1 区的第一波清空后不再排追加倒计时；
+        /// 空列表表示所有区域都按 followUpWaveCount 追加。
+        /// </summary>
+        public List<int> followUpExcludedRegions = new List<int> { 0 };
+
         /// <summary>进入一个区域后需要连续停留多久才触发一波（秒）。</summary>
         public float enterDelay = 0.6f;
 
         /// <summary>一波敌人被全部消灭后，隔多久在玩家当时所在区域刷下一波（秒）。</summary>
         public float nextWaveDelay = 1.5f;
 
-        /// <summary>每个区域的第一波被消灭后，最多再追加多少波（0 表示第一波清完就结束）。</summary>
+        /// <summary>除 followUpExcludedRegions 外，每个区域的第一波被消灭后最多再追加多少波（0 表示第一波清完就结束）。</summary>
         public int followUpWaveCount = 2;
 
         /// <summary>追加波的刷怪点距玩家的最大距离（世界单位，0 表示不限制；第一波不受此限制）。</summary>
@@ -81,6 +90,22 @@ namespace ZeroWalker.Core.Model
                         problems.Add("spawn.initialEnemyRegions 里的区域下标无效：" + region + "（需要在 0 到 regionCount-1 之间）");
                     else if (!seen.Add(region))
                         problems.Add("spawn.initialEnemyRegions 里的区域下标重复：" + region);
+                }
+            }
+            if (followUpExcludedRegions == null)
+            {
+                problems.Add("spawn.followUpExcludedRegions 不能为空，所有区域都追加请填 []");
+            }
+            else
+            {
+                var seen = new HashSet<int>();
+                for (var i = 0; i < followUpExcludedRegions.Count; i++)
+                {
+                    var region = followUpExcludedRegions[i];
+                    if (region < 0 || region >= regionCount)
+                        problems.Add("spawn.followUpExcludedRegions 里的区域下标无效：" + region + "（需要在 0 到 regionCount-1 之间）");
+                    else if (!seen.Add(region))
+                        problems.Add("spawn.followUpExcludedRegions 里的区域下标重复：" + region);
                 }
             }
             if (enterDelay < 0f) problems.Add("spawn.enterDelay 不能为负数");

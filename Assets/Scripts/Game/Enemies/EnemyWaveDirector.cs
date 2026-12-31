@@ -13,7 +13,8 @@ namespace ZeroWalker.Enemies
     /// 其余区域在玩家进入并连续停留达到 enterDelay 后，在该区域内随机位置刷一波敌人
     /// （近战 meleeMin~meleeMax 名、远程 rangedMin~rangedMax 名）。
     /// 每个区域一局只刷一次：无论初始敌人还是进区域触发，刷新过的区域再次经过都不会再刷。
-    /// 每个区域的第一波被全部消灭后，隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；
+    /// 除 followUpExcludedRegions 里的区域（默认第 1 区）外，每个区域的第一波被全部消灭后，
+    /// 隔 nextWaveDelay 在玩家当时所在区域追加 followUpWaveCount 波；被排除区域里的波次清空后不再排追加倒计时；
     /// 追加波只落在当前相机画面窗口内、离玩家不超过 followUpSpawnRadius 的当前区域内，保证玩家能看到刷新；
     /// 每清空一波独立排一个倒计时，追加的最后一波清完后不再继续。
     /// 敌人预制体按 assets.json 登记的路径动态加载；刷怪走 EnemyPool 对象池，
@@ -197,7 +198,7 @@ namespace ZeroWalker.Enemies
                     continue;
 
                 _waves.RemoveAt(i);
-                if (wave.FollowUpsRemaining <= 0)
+                if (wave.FollowUpsRemaining <= 0 || IsFollowUpExcluded(wave.Region, tuning))
                     continue;
 
                 _pendingWaves.Add(new PendingWave
@@ -207,6 +208,13 @@ namespace ZeroWalker.Enemies
                     FollowUpsRemaining = wave.FollowUpsRemaining - 1
                 });
             }
+        }
+
+        /// <summary>清空这些区域里的波次后不再排追加倒计时（默认第 1 区，即下标 0）。</summary>
+        private static bool IsFollowUpExcluded(int region, SpawnTuning tuning)
+        {
+            return tuning.followUpExcludedRegions != null
+                && tuning.followUpExcludedRegions.Contains(region);
         }
 
         private static bool IsCleared(Wave wave)
