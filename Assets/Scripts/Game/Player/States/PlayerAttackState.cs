@@ -37,6 +37,9 @@ namespace ZeroWalker.Player.States
 
         public override void Exit()
         {
+            // 离开射击状态：枪口恢复由动画决定
+            if (Player.Muzzle != null) Player.Muzzle.ClearAim();
+
             if (_subscribed)
             {
                 Player.Animation.SpineEvent -= OnSpineEvent;
@@ -49,11 +52,20 @@ namespace ZeroWalker.Player.States
             var inputs = Player.Inputs;
             var deltaTime = Time.deltaTime;
 
-            // 瞄准开启时，角色朝向与枪口姿态由 PlayerController.UpdateAimPose() 每帧统一驱动
-            // （待机、移动、连射、收枪、技能都生效，冲刺与近战挥击锁朝向但枪口仍跟随准星）；
-            // 这里只保留非瞄准时「射击过程中也能按 A/D 转身」的老行为。
-            if (!inputs.AimActive)
+            // 瞄准时朝向只由准星决定（靠近玩家中心轴先朝右），移动键不再和瞄准抢朝向；
+            // 非瞄准时保留「射击过程中也能按 A/D 转身」。收枪期间恢复由移动键控制。
+            var aiming = inputs.AimActive && !_finishing;
+            if (aiming)
+                Player.FaceAim();
+            else
                 Player.FaceTo(inputs.MoveAxis);
+
+            // 枪口朝向跟随准星：射击中把枪管转到瞄准方向，收枪（Attack_End）时放回动画摆的姿势。
+            // 先更新朝向再算偏转，避免朝向切换后枪口按旧朝向算错边。
+            if (_finishing)
+                Player.Muzzle.ClearAim();
+            else
+                Player.Muzzle.SetAim(Player.AimDirection);
 
             if (_finishing)
             {
