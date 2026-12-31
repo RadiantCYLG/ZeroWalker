@@ -135,6 +135,7 @@ GameObject:
   - component: {fileID: 5696810490496910227}
   - component: {fileID: 5263041283979297134}
   - component: {fileID: 1144974408595282780}
+  - component: {fileID: 8142736501293847562}
   m_Layer: 0
   m_Name: RangedEnemy
   m_TagString: Enemy
@@ -261,3 +262,16 @@ MonoBehaviour:
   visual: {fileID: 6793775829547172209}
   skeletonAnimation: {fileID: 1140000000000000003}
   bulletPrefab: {fileID: 1565469567214048717, guid: 06c6a06872455264fa25acac159997b0, type: 3}
+--- !u!114 &8142736501293847562
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7588659873707828441}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f2d12efcf0040308024bd80b4a2d600, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  slowVfxPrefab: {fileID: 3899413945609718967, guid: e41590c7b67afc4489273fa7ff9a7198, type: 3}

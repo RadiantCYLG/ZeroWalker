@@ -25,6 +25,7 @@ namespace ZeroWalker.EditorTools
         private const string RangedPrefabPath = PrefabFolder + "/RangedEnemy.prefab";
         private const string BulletPrefabPath = "Assets/Prefabs/Bullet.prefab";
         private const string HitEffectPrefabPath = "Assets/Prefabs/HitEffect.prefab";
+        private const string SlowVfxPrefabPath = "Assets/Prefabs/Bullet_Q_VFX.prefab";
         private const string ContainerName = "Enemies";
 
         // 近战视觉缩放：ClanMelee 骨架原高约 2.44 米，乘 0.73 ≈ 1.78 米，略矮于玩家 Blitz（约 1.92 米）
@@ -76,8 +77,12 @@ namespace ZeroWalker.EditorTools
             if (hitEffectPrefab == null)
                 Debug.LogWarning("[EnemySetup] 找不到 " + HitEffectPrefabPath + "，近战扑击不会有命中特效。");
 
-            BuildMelee(meleeSkeletonData, hitEffectPrefab);
-            BuildRanged(rangedSkeletonData, bulletPrefab);
+            var slowVfxPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(SlowVfxPrefabPath);
+            if (slowVfxPrefab == null)
+                Debug.LogWarning("[EnemySetup] 找不到 " + SlowVfxPrefabPath + "，敌人减速时不会显示闪电特效。");
+
+            BuildMelee(meleeSkeletonData, hitEffectPrefab, slowVfxPrefab);
+            BuildRanged(rangedSkeletonData, bulletPrefab, slowVfxPrefab);
 
             var scene = EditorSceneManager.GetActiveScene();
             var container = EnsureContainer();
@@ -102,7 +107,7 @@ namespace ZeroWalker.EditorTools
                 + "；玩家标签 = " + (player != null ? player.gameObject.tag : "无"));
         }
 
-        private static GameObject BuildMelee(SkeletonDataAsset skeletonData, HitEffect hitEffectPrefab)
+        private static GameObject BuildMelee(SkeletonDataAsset skeletonData, HitEffect hitEffectPrefab, GameObject slowVfxPrefab)
         {
             var root = BuildRoot("MeleeEnemy", EnemyKind.Melee, MeleeColliderSize, MeleeColliderOffset);
 
@@ -113,6 +118,8 @@ namespace ZeroWalker.EditorTools
 
             var view = root.AddComponent<MeleeEnemyView>();
             SetReference(view, "skeletonAnimation", skeletonAnimation);
+            var slowVfxView = root.AddComponent<EnemySlowVfxView>();
+            SetReference(slowVfxView, "slowVfxPrefab", slowVfxPrefab);
 
             var agent = root.AddComponent<MeleeEnemy>();
             SetReference(agent, "visual", visual);
@@ -121,7 +128,7 @@ namespace ZeroWalker.EditorTools
             return SavePrefab(root, MeleePrefabPath);
         }
 
-        private static GameObject BuildRanged(SkeletonDataAsset skeletonData, Bullet bulletPrefab)
+        private static GameObject BuildRanged(SkeletonDataAsset skeletonData, Bullet bulletPrefab, GameObject slowVfxPrefab)
         {
             var root = BuildRoot("RangedEnemy", EnemyKind.Ranged, RangedColliderSize, RangedColliderOffset);
 
@@ -134,6 +141,8 @@ namespace ZeroWalker.EditorTools
 
             var view = root.AddComponent<RangedEnemyView>();
             SetReference(view, "skeletonAnimation", skeletonAnimation);
+            var slowVfxView = root.AddComponent<EnemySlowVfxView>();
+            SetReference(slowVfxView, "slowVfxPrefab", slowVfxPrefab);
 
             var agent = root.AddComponent<RangedEnemy>();
             SetReference(agent, "visual", visual);

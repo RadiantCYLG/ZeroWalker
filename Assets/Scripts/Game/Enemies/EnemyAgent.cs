@@ -247,6 +247,8 @@ namespace ZeroWalker.Enemies
             _body.velocity = Vector2.zero;
             _slowRemaining = 0f;
             _slowMultiplier = 1f;
+            // 死亡也意味着减速结束，通知减速相关视图（如闪电特效）收起表现。
+            SlowChanged?.Invoke();
             enabled = false;
         }
 
