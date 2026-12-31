@@ -91,7 +91,7 @@ bullet.json —— 子弹的飞行与外观数值
   specialScale   特殊子弹的缩放倍数（1 = 原大小）
   enemyColor     敌方子弹颜色（RGBA，弹体为白色圆片，染成此色）
   enemyScale     敌方子弹的缩放倍数（1 = 原大小）
-  laserSpeed     1 技能激光的飞行速度（米/秒，默认 40）
+  laserSpeed     1 技能激光的飞行速度（米/秒，默认 22）
   laserLifeTime  激光最长存活时间（秒，默认 1.5），到时结束并回池
   laserDamage    激光命中单个敌人的伤害（默认 1）
   laserSlowFactor 激光命中后敌人的移动/攻击速度倍率（0.05–1，默认 0.35 = 降到 35%）

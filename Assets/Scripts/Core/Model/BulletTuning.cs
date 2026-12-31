@@ -30,7 +30,7 @@ namespace ZeroWalker.Core.Model
         public float enemyScale = 1.5f;
 
         /// <summary>1 技能激光飞行速度（米/秒）。</summary>
-        public float laserSpeed = 40f;
+        public float laserSpeed = 22f;
 
         /// <summary>1 技能激光存活时间（秒），到时结束飞行并回池。</summary>
         public float laserLifeTime = 1.5f;
