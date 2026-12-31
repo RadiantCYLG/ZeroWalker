@@ -10,6 +10,9 @@ namespace ZeroWalker.Enemies
     [DisallowMultipleComponent]
     public sealed class EnemySlowVfxView : MonoBehaviour
     {
+        // 闪电始终绘制在敌人最高排序渲染器之上；这是渲染层级偏移，不是可调玩法数值。
+        private const int VfxSortingOffset = 1;
+
         [Tooltip("减速期间显示在敌人身上的闪电特效预制体；留空则不显示")]
         [SerializeField] private GameObject slowVfxPrefab;
 
@@ -99,11 +102,58 @@ namespace ZeroWalker.Enemies
             if (_activeVfx != null || slowVfxPrefab == null)
                 return;
 
+            // 池租出的特效在挂到敌人之前先取敌人排序，避免把特效自己的渲染器算进去。
+            var hasOwnerSorting = TryGetOwnerSorting(out var ownerLayerId, out var ownerOrder);
             _activeVfx = EnemySlowVfxPool.Rent(slowVfxPrefab, transform);
             if (_activeVfx == null)
                 return;
 
+            if (hasOwnerSorting)
+                ApplySortingInFrontOfOwner(_activeVfx, ownerLayerId, ownerOrder);
+
             _activeAnimator = _activeVfx.GetComponentInChildren<Animator>(true);
+        }
+
+        /// <summary>取敌人当前启用的渲染器里最高的排序层与 sortingOrder。</summary>
+        private bool TryGetOwnerSorting(out int layerId, out int sortingOrder)
+        {
+            layerId = 0;
+            sortingOrder = int.MinValue;
+            if (_enemy == null)
+                return false;
+
+            var renderers = _enemy.GetComponentsInChildren<Renderer>(false);
+            var found = false;
+            var bestLayerValue = int.MinValue;
+            for (var i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer == null) continue;
+                var layerValue = SortingLayer.GetLayerValueFromID(renderer.sortingLayerID);
+                if (found && (layerValue < bestLayerValue ||
+                    (layerValue == bestLayerValue && renderer.sortingOrder <= sortingOrder)))
+                    continue;
+
+                sortingOrder = renderer.sortingOrder;
+                layerId = renderer.sortingLayerID;
+                bestLayerValue = layerValue;
+                found = true;
+            }
+
+            return found;
+        }
+
+        /// <summary>把特效的所有子渲染器放到与敌人同一个排序层，并抬高一级 sortingOrder。</summary>
+        private static void ApplySortingInFrontOfOwner(GameObject vfx, int layerId, int ownerOrder)
+        {
+            var renderers = vfx.GetComponentsInChildren<Renderer>(true);
+            for (var i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer == null) continue;
+                renderer.sortingLayerID = layerId;
+                renderer.sortingOrder = ownerOrder + VfxSortingOffset;
+            }
         }
 
         private void Hide()

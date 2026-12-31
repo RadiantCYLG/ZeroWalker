@@ -12,6 +12,7 @@ namespace ZeroWalker.Combat
     /// 使用 Trigger 触发器 + 连续碰撞检测，命中「这一发该打的标签」或寿命耗尽后结束（玩家子弹打 Enemy、敌人子弹打 Player），其它一律穿过。
     /// 支持三种外观：普通子弹（保持原画颜色）、特殊子弹（OnAttack 事件射出，换用白色弹体并染成高亮色）与敌方子弹（圆形白色弹体染成红色）。
     /// 另有 1 技能激光模式：把白色弹体沿飞行方向拉长，命中每个敌人只结算一次（伤害 + 减速），但不会停下，寿命耗尽才结束。
+    /// 激光除触发器回调外，每个物理帧还对上一帧到当前帧的位移做包含触发器的圆形扫掠，避免高速越过窄碰撞体漏判。
     /// 玩家子弹由 <see cref="BulletPool"/> 复用：结束时广播 <see cref="Finished"/> 交给池回收，未订阅者（如敌方子弹）仍直接销毁。
     /// 速度/存活时间/伤害/颜色等数值来自 Content/data/bullet.json。
     /// </summary>
@@ -33,6 +34,7 @@ namespace ZeroWalker.Combat
         [SerializeField] private HitEffect hitEffectPrefab;
 
         private Rigidbody2D _body;
+        private Collider2D _collider;
         private SpriteRenderer _renderer;
         private Sprite _normalSprite;
         private Color _baseColor = Color.white;
@@ -48,6 +50,10 @@ namespace ZeroWalker.Combat
 
         // 激光每穿过一个目标只结算一次；复用前清空，避免同一目标在多个碰撞体间重复受伤
         private HashSet<IDamageable> _piercedTargets;
+        // 激光物理扫掠：固定复用一个命中缓冲与带触发器过滤，避免每个物理帧分配。
+        private ContactFilter2D _laserFilter;
+        private RaycastHit2D[] _laserHits;
+        private Vector2 _laserSweepFrom;
 
         /// <summary>本发子弹实际使用的着色。</summary>
         public Color ShotColor { get; private set; } = Color.white;
@@ -73,7 +79,10 @@ namespace ZeroWalker.Combat
         private void Awake()
         {
             _body = GetComponent<Rigidbody2D>();
+            _collider = GetComponent<Collider2D>();
             _renderer = GetComponent<SpriteRenderer>();
+            _laserFilter = new ContactFilter2D { useTriggers = true };
+            _laserHits = new RaycastHit2D[32];
 
             if (_renderer != null)
             {
@@ -102,6 +111,7 @@ namespace ZeroWalker.Combat
             _side = BulletSide.Player;
             _targetTag = GameTags.Enemy;
             ShotColor = Color.white;
+            _laserSweepFrom = Vector2.zero;
             if (_piercedTargets != null)
                 _piercedTargets.Clear();
 
@@ -186,15 +196,80 @@ namespace ZeroWalker.Combat
             var launchPosition = transform.position + (Vector3)(_direction * halfLength);
             transform.position = launchPosition;
             if (_body != null) _body.position = launchPosition;
+            _laserSweepFrom = launchPosition;
 
             _body.velocity = _direction * _speed;
 
             Launched?.Invoke(ShotColor);
         }
 
+        /// <summary>激光碰撞体随缩放变化后的世界半径，供扫掠查询使用。</summary>
+        private float LaserSweepRadius
+        {
+            get
+            {
+                if (_collider is CircleCollider2D circle)
+                {
+                    var scale = transform.lossyScale;
+                    return circle.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+                }
+
+                if (_collider != null)
+                {
+                    var extents = _collider.bounds.extents;
+                    return Mathf.Max(extents.x, extents.y);
+                }
+
+                return 0f;
+            }
+        }
+
+        /// <summary>
+        /// 激光每个物理帧沿实际位移扫掠一次：高速飞行时即使触发器回调没覆盖到，
+        /// 路径线段上的每个敌人碰撞体也都会被收集并逐个结算（同一目标由 _piercedTargets 去重）。
+        /// </summary>
+        private void FixedUpdate()
+        {
+            if (!_launched || !_isLaser || _body == null || _laserHits == null)
+                return;
+
+            SweepLaser(_body.position);
+        }
+
+        /// <summary>从上次扫掠位置到 current 做一次圆扫掠并结算命中的敌人。</summary>
+        private void SweepLaser(Vector2 current)
+        {
+            var delta = current - _laserSweepFrom;
+            var distance = delta.magnitude;
+            if (distance > 0.0001f)
+            {
+                var count = Physics2D.CircleCast(
+                    _laserSweepFrom,
+                    LaserSweepRadius,
+                    delta / distance,
+                    _laserFilter,
+                    _laserHits,
+                    distance);
+
+                for (var i = 0; i < count; i++)
+                {
+                    var hitCollider = _laserHits[i].collider;
+                    if (hitCollider == null || hitCollider == _collider) continue;
+                    if (!hitCollider.CompareTag(_targetTag)) continue;
+                    HandleLaserHit(hitCollider);
+                }
+            }
+
+            _laserSweepFrom = current;
+        }
+
         private void Update()
         {
             if (!_launched) return;
+
+            // 补上最后一个物理步之后到寿命结束前可能还没扫到的位移。
+            if (_isLaser && _body != null && _laserHits != null)
+                SweepLaser(_body.position);
 
             _remainingLife -= Time.deltaTime;
             if (_remainingLife <= 0f) Finish();
