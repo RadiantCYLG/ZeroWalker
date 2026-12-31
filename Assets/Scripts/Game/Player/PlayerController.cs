@@ -237,6 +237,7 @@ namespace ZeroWalker.Player
             PlayerStatusMgr.Instance.SetDefenseState(IsCounterDefenseActive, CurrentDefense);
 
             inputReader.Poll();
+            UpdateAimPose();
 
             // 1 技能是全局优先动作：待机、移动、瞄准连射、收枪和冲刺中按下都立刻释放，
             // 避免只在 Idle / Move 中检测导致连射时按 Q 被攻击状态吞掉。
@@ -378,6 +379,28 @@ namespace ZeroWalker.Player
             if (Inputs == null || !Inputs.AimActive) return;
             if (!TryGetAim(out _, out var facing)) return;
             ApplyFacing(facing);
+        }
+
+        /// <summary>
+        /// 准星出现时每帧更新瞄准姿态：只要瞄准开启，枪口就指向准星方向；
+        /// 除冲刺和 F 的 Skill_02 挥击期间锁定朝向的动作外，角色也按准星所在侧转身（中心死区优先朝右）。
+        /// 瞄准关闭或死亡后枪口恢复由动画决定的自然姿势。
+        /// </summary>
+        private void UpdateAimPose()
+        {
+            if (muzzle == null) return;
+
+            if (inputReader == null || !inputReader.AimActive)
+            {
+                muzzle.ClearAim();
+                return;
+            }
+
+            var current = _machine.Current;
+            if (!ReferenceEquals(current, DashState) && !ReferenceEquals(current, MeleeState))
+                FaceAim();
+
+            muzzle.SetAim(AimDirection);
         }
 
         private void ApplyFacing(int direction)

@@ -44,7 +44,9 @@ namespace ZeroWalker.Player.States
                 return;
             }
 
-            Player.FaceTo(inputs.MoveAxis);
+            // 瞄准开启时朝向与枪口由 PlayerController.UpdateAimPose() 统一驱动，移动键不再抢朝向。
+            if (!inputs.AimActive)
+                Player.FaceTo(inputs.MoveAxis);
         }
 
         public override void FixedTick()
